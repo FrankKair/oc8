@@ -1,0 +1,70 @@
+{
+  "source": "https://github.com/JohnEarnest/chip8Archive",
+  "downloaded": "2026-11-10",
+  "license": "CC0-1.0",
+  "programs": {
+    "br8kout": {
+      "title": "Br8kout",
+      "authors": [
+        "SharpenedSpoon"
+      ],
+      "images": [
+        "breakout.gif"
+      ],
+      "desc": "You can't even imagine how amazing this breakout clone is!",
+      "howto": "Keys 7 and 9 slide the paddle. Clear the bricks without letting the ball past you.",
+      "event": "Octojam1",
+      "release": "2014-09-01",
+      "platform": "chip8",
+      "options": {
+        "tickrate": 7,
+        "fillColor": "#ff84fe",
+        "backgroundColor": "#ca2553",
+        "buzzColor": "#FFAA00",
+        "quietColor": "#f090e4",
+        "shiftQuirks": false,
+        "loadStoreQuirks": false,
+        "vfOrderQuirks": false
+      }
+    },
+    "mini-lights-out": {
+      "title": "Mini Lights Out",
+      "authors": [
+        "tobiasvl"
+      ],
+      "images": [
+        "mini-lights-out.gif"
+      ],
+      "desc": "Turn the lights out",
+      "howto": "The sixteen keys are the grid, laid out just as they sit on the keypad. Press one to toggle that light, and turn them all out.",
+      "event": "Octojam6",
+      "release": "2019-10-04",
+      "platform": "chip8",
+      "options": {
+        "tickrate": "7",
+        "touchInputMode": "seg16"
+      }
+    },
+    "flightrunner": {
+      "title": "Flight Runner",
+      "authors": [
+        "TodPunk"
+      ],
+      "images": [
+        "flightrunner.gif"
+      ],
+      "desc": "A simple flight runner for the Chip8.",
+      "howto": "Keys 7 and 9 steer left and right.",
+      "event": "Octojam1",
+      "release": "2014-11-01",
+      "platform": "chip8",
+      "options": {
+        "tickrate": "15",
+        "fillColor": "#FFCC00",
+        "backgroundColor": "#0000FF",
+        "buzzColor": "#FFFFFF",
+        "quietColor": "#000000"
+      }
+    }
+  }
+}
