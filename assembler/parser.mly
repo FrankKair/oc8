@@ -1,0 +1,31 @@
+%token LD ADD JP SE SNE COMMA COLON NEWLINE EOF
+%token <int> REGISTER INTEGER
+%token <string> IDENT
+
+%start <Ast.statement list> program
+
+%%
+
+program:
+  | EOF { [] }
+  | NEWLINE rest=program { rest }
+  | item=statement NEWLINE rest=program { item :: rest }
+  | item=statement EOF { [item] }
+
+statement:
+  | name=IDENT COLON { Ast.Define_label name }
+  | item=instruction { Ast.Instruction item }
+
+instruction:
+  | LD register=REGISTER COMMA value=INTEGER
+      { Ast.Load (register, value) }
+  | ADD register=REGISTER COMMA value=INTEGER
+      { Ast.Add (register, value) }
+  | JP address=INTEGER
+      { Ast.Jump (Ast.Literal address) }
+  | JP name=IDENT
+      { Ast.Jump (Ast.Label name) }
+  | SE register=REGISTER COMMA value=INTEGER
+      { Ast.SkipIfEqual (register, value) }
+  | SNE register=REGISTER COMMA value=INTEGER
+      { Ast.SkipIfNotEqual (register, value) }

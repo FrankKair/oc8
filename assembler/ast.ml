@@ -1,0 +1,11 @@
+(* Source instructions may refer to addresses that are not known yet. *)
+type address = Literal of int | Label of string
+
+type instruction =
+  | Load of int * int
+  | Add of int * int
+  | Jump of address
+  | SkipIfEqual of int * int
+  | SkipIfNotEqual of int * int
+
+type statement = Define_label of string | Instruction of instruction

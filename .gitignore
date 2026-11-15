@@ -1,6 +1,8 @@
 /build/
 /_build/
 /_opam/
+/assembler/_build/
+/assembler/_opam/
 *.o
 *.dSYM/
 .DS_Store

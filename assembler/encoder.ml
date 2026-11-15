@@ -1,0 +1,39 @@
+type instruction =
+  | Load of int * int
+  | Add of int * int
+  | Jump of int
+  | SkipIfEqual of int * int
+  | SkipIfNotEqual of int * int
+
+let check_range name maximum value =
+  if value < 0 || value > maximum then
+    invalid_arg
+      (Printf.sprintf "%s must be between 0 and %d; got %d" name maximum value)
+
+let encode instruction =
+  match instruction with
+  | Load (register, value) ->
+      check_range "register" 0xF register;
+      check_range "immediate value" 0xFF value;
+      0x6000 lor (register lsl 8) lor value
+  | Add (register, value) ->
+      check_range "register" 0xF register;
+      check_range "immediate value" 0xFF value;
+      0x7000 lor (register lsl 8) lor value
+  | Jump address ->
+      check_range "address" 0xFFF address;
+      0x1000 lor address
+  | SkipIfEqual (register, value) ->
+      check_range "register" 0xF register;
+      check_range "immediate value" 0xFF value;
+      0x3000 lor (register lsl 8) lor value
+  | SkipIfNotEqual (register, value) ->
+      check_range "register" 0xF register;
+      check_range "immediate value" 0xFF value;
+      0x4000 lor (register lsl 8) lor value
+
+let write_instruction output instruction =
+  let opcode = encode instruction in
+  (* CHIP-8 stores the high byte first, then the low byte. *)
+  output_byte output (opcode lsr 8);
+  output_byte output (opcode land 0xFF)
