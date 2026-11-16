@@ -4,6 +4,8 @@ type instruction =
   | Jump of int
   | SkipIfEqual of int * int
   | SkipIfNotEqual of int * int
+  | Call of int
+  | Return
 
 let check_range name maximum value =
   if value < 0 || value > maximum then
@@ -31,6 +33,11 @@ let encode instruction =
       check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
       0x4000 lor (register lsl 8) lor value
+  | Call address ->
+      check_range "address" 0xFFF address;
+      0x2000 lor address
+  | Return ->
+      0x00EE
 
 let write_instruction output instruction =
   let opcode = encode instruction in

@@ -4,6 +4,8 @@ type instruction =
   | Jump of int
   | SkipIfEqual of int * int
   | SkipIfNotEqual of int * int
+  | Call of int
+  | Return
 
 (* Raise Invalid_argument if an operand does not fit its instruction field. *)
 val encode : instruction -> int

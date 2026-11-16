@@ -23,6 +23,8 @@ rule read = parse
   | "SE" { SE }
   | "SNE" { SNE }
   | ":" { COLON }
+  | "CALL" { CALL }
+  | "RET" { RET }
   | ['V' 'v'] (hex_digit as register) {
       REGISTER (int_of_string ("0x" ^ String.make 1 register))
     }

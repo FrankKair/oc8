@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -29,3 +29,9 @@ instruction:
       { Ast.SkipIfEqual (register, value) }
   | SNE register=REGISTER COMMA value=INTEGER
       { Ast.SkipIfNotEqual (register, value) }
+  | CALL address=INTEGER
+      { Ast.Call (Ast.Literal address) }
+  | CALL name=IDENT
+      { Ast.Call (Ast.Label name) }
+  | RET
+      { Ast.Return }

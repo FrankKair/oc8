@@ -7,5 +7,7 @@ type instruction =
   | Jump of address
   | SkipIfEqual of int * int
   | SkipIfNotEqual of int * int
+  | Call of address
+  | Return
 
 type statement = Define_label of string | Instruction of instruction

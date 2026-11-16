@@ -32,6 +32,8 @@ let resolve statements =
     | Ast.Jump address -> Encoder.Jump (resolve_address address)
     | Ast.SkipIfEqual (register, value) -> Encoder.SkipIfEqual (register, value)
     | Ast.SkipIfNotEqual (register, value) -> Encoder.SkipIfNotEqual (register, value)
+    | Ast.Call address -> Encoder.Call (resolve_address address)
+    | Ast.Return -> Encoder.Return
   in
   List.filter_map
     (function
