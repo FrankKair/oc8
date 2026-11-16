@@ -6,6 +6,8 @@ type instruction =
   | SkipIfNotEqual of int * int
   | Call of int
   | Return
+  | Cls
+  | LoadIndex of int
 
 (* Raise Invalid_argument if an operand does not fit its instruction field. *)
 val encode : instruction -> int

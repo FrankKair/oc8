@@ -34,6 +34,8 @@ let resolve statements =
     | Ast.SkipIfNotEqual (register, value) -> Encoder.SkipIfNotEqual (register, value)
     | Ast.Call address -> Encoder.Call (resolve_address address)
     | Ast.Return -> Encoder.Return
+    | Ast.Cls -> Encoder.Cls
+    | Ast.LoadIndex address -> Encoder.LoadIndex (resolve_address address)
   in
   List.filter_map
     (function

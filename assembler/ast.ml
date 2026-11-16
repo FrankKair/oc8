@@ -9,5 +9,7 @@ type instruction =
   | SkipIfNotEqual of int * int
   | Call of address
   | Return
+  | Cls
+  | LoadIndex of address
 
 type statement = Define_label of string | Instruction of instruction

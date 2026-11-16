@@ -6,6 +6,8 @@ type instruction =
   | SkipIfNotEqual of int * int
   | Call of int
   | Return
+  | Cls
+  | LoadIndex of int
 
 let check_range name maximum value =
   if value < 0 || value > maximum then
@@ -38,6 +40,11 @@ let encode instruction =
       0x2000 lor address
   | Return ->
       0x00EE
+  | Cls ->
+      0x00E0
+  | LoadIndex address ->
+      check_range "address" 0xFFF address;
+      0xA000 lor address
 
 let write_instruction output instruction =
   let opcode = encode instruction in

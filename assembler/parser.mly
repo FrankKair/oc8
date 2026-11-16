@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -35,3 +35,9 @@ instruction:
       { Ast.Call (Ast.Label name) }
   | RET
       { Ast.Return }
+  | CLS
+      { Ast.Cls }
+  | LD I COMMA address=INTEGER
+      { Ast.LoadIndex (Ast.Literal address) }
+  | LD I COMMA name=IDENT
+      { Ast.LoadIndex (Ast.Label name) }
