@@ -54,6 +54,10 @@ let resolve statements =
     | Ast.And (x, y) -> Encoder.And (x, y)
     | Ast.Or (x, y) -> Encoder.Or (x, y)
     | Ast.Xor (x, y) -> Encoder.Xor (x, y)
+    | Ast.Sub (x, y) -> Encoder.Sub (x, y)
+    | Ast.Subn (x, y) -> Encoder.Subn (x, y)
+    | Ast.ShiftLeft (x, y) -> Encoder.ShiftLeft (x, y)
+    | Ast.ShiftRight (x, y) -> Encoder.ShiftRight (x, y)
     | Ast.Draw (x, y, height) -> Encoder.Draw (x, y, height)
   in
   List.filter_map

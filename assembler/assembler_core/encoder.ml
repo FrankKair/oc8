@@ -21,6 +21,10 @@ type instruction =
   | And of int * int
   | Or of int * int
   | Xor of int * int
+  | Sub of int * int
+  | Subn of int * int
+  | ShiftLeft of int * int
+  | ShiftRight of int * int
   | Draw of int * int * int
 
 (* A ROM contains both encoded instructions and raw data. *)
@@ -108,6 +112,22 @@ let encode instruction =
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;
       0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0003
+  | Sub (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0005
+  | Subn (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0007
+  | ShiftRight (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0006
+  | ShiftLeft (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x000E
   | Draw (x, y, height) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;

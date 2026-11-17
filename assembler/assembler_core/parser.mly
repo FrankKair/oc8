@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW OR AND XOR BYTE DOT COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW OR AND XOR SUB SUBN SHR SHL BYTE DOT COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -68,6 +68,14 @@ instruction:
       { Ast.Or (x, y) }
   | XOR x=REGISTER COMMA y=REGISTER
       { Ast.Xor (x, y) }
+  | SUB x=REGISTER COMMA y=REGISTER
+      { Ast.Sub (x, y) }
+  | SUBN x=REGISTER COMMA y=REGISTER
+      { Ast.Subn (x, y) }
+  | SHR x=REGISTER COMMA y=REGISTER
+      { Ast.ShiftRight (x, y) }
+  | SHL x=REGISTER COMMA y=REGISTER
+      { Ast.ShiftLeft (x, y) }
   | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
       { Ast.Draw (x, y, height) }
 

@@ -21,6 +21,10 @@ type instruction =
   | And of int * int
   | Or of int * int
   | Xor of int * int
+  | Sub of int * int
+  | Subn of int * int
+  | ShiftLeft of int * int
+  | ShiftRight of int * int
   | Draw of int * int * int
 
 type item = Instruction of instruction | Bytes of int list

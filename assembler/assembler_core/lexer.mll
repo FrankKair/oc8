@@ -36,6 +36,10 @@ rule read = parse
   | "AND" { AND }
   | "OR" { OR }
   | "XOR" { XOR }
+  | "SUB" { SUB }
+  | "SUBN" { SUBN }
+  | "SHR" { SHR }
+  | "SHL" { SHL }
   | "byte" { BYTE }
   | ['V' 'v'] (hex_digit as register) {
       REGISTER (int_of_string ("0x" ^ String.make 1 register))
