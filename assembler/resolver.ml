@@ -36,7 +36,9 @@ let resolve statements =
     | Ast.Add (register, value) -> Encoder.Add (register, value)
     | Ast.Jump address -> Encoder.Jump (resolve_address address)
     | Ast.SkipIfEqual (register, value) -> Encoder.SkipIfEqual (register, value)
+    | Ast.SkipIfRegisterEqual (x, y) -> Encoder.SkipIfRegisterEqual (x, y)
     | Ast.SkipIfNotEqual (register, value) -> Encoder.SkipIfNotEqual (register, value)
+    | Ast.SkipIfRegisterNotEqual (x, y) -> Encoder.SkipIfRegisterNotEqual (x, y)
     | Ast.Call address -> Encoder.Call (resolve_address address)
     | Ast.Return -> Encoder.Return
     | Ast.Cls -> Encoder.Cls

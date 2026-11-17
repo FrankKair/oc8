@@ -3,7 +3,9 @@ type instruction =
   | Add of int * int
   | Jump of int
   | SkipIfEqual of int * int
+  | SkipIfRegisterEqual of int * int
   | SkipIfNotEqual of int * int
+  | SkipIfRegisterNotEqual of int * int
   | Call of int
   | Return
   | Cls
@@ -35,10 +37,18 @@ let encode instruction =
       check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
       0x3000 lor (register lsl 8) lor value
+  | SkipIfRegisterEqual (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x5000 lor (x lsl 8) lor (y lsl 4)
   | SkipIfNotEqual (register, value) ->
       check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
       0x4000 lor (register lsl 8) lor value
+  | SkipIfRegisterNotEqual (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x9000 lor (x lsl 8) lor (y lsl 4)
   | Call address ->
       check_range "address" 0xFFF address;
       0x2000 lor address

@@ -28,8 +28,12 @@ instruction:
       { Ast.Jump (Ast.Label name) }
   | SE register=REGISTER COMMA value=INTEGER
       { Ast.SkipIfEqual (register, value) }
+  | SE x=REGISTER COMMA y=REGISTER
+      { Ast.SkipIfRegisterEqual (x, y) }
   | SNE register=REGISTER COMMA value=INTEGER
       { Ast.SkipIfNotEqual (register, value) }
+  | SNE x=REGISTER COMMA y=REGISTER
+      { Ast.SkipIfRegisterNotEqual (x, y) }
   | CALL address=INTEGER
       { Ast.Call (Ast.Literal address) }
   | CALL name=IDENT

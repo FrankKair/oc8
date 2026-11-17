@@ -6,7 +6,9 @@ type instruction =
   | Add of int * int
   | Jump of address
   | SkipIfEqual of int * int
+  | SkipIfRegisterEqual of int * int
   | SkipIfNotEqual of int * int
+  | SkipIfRegisterNotEqual of int * int
   | Call of address
   | Return
   | Cls
