@@ -8,6 +8,7 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | Draw of int * int * int
 
 let check_range name maximum value =
   if value < 0 || value > maximum then
@@ -45,6 +46,11 @@ let encode instruction =
   | LoadIndex address ->
       check_range "address" 0xFFF address;
       0xA000 lor address
+  | Draw (x, y, height) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      check_range "sprite height" 0xF height;
+      0xD000 lor (x lsl 8) lor (y lsl 4) lor height
 
 let write_instruction output instruction =
   let opcode = encode instruction in

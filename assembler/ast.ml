@@ -11,5 +11,6 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of address
+  | Draw of int * int * int
 
 type statement = Define_label of string | Instruction of instruction

@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET CLS I COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I DRW COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -41,3 +41,5 @@ instruction:
       { Ast.LoadIndex (Ast.Literal address) }
   | LD I COMMA name=IDENT
       { Ast.LoadIndex (Ast.Label name) }
+  | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
+      { Ast.Draw (x, y, height) }

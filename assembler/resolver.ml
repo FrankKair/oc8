@@ -36,6 +36,7 @@ let resolve statements =
     | Ast.Return -> Encoder.Return
     | Ast.Cls -> Encoder.Cls
     | Ast.LoadIndex address -> Encoder.LoadIndex (resolve_address address)
+    | Ast.Draw (x, y, height) -> Encoder.Draw (x, y, height)
   in
   List.filter_map
     (function

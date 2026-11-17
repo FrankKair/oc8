@@ -8,6 +8,7 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | Draw of int * int * int
 
 (* Raise Invalid_argument if an operand does not fit its instruction field. *)
 val encode : instruction -> int

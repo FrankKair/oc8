@@ -27,6 +27,7 @@ rule read = parse
   | "RET" { RET }
   | "CLS" { CLS }
   | "I" { I }
+  | "DRW" { DRW }
   | ['V' 'v'] (hex_digit as register) {
       REGISTER (int_of_string ("0x" ^ String.make 1 register))
     }
