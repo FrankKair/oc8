@@ -1,0 +1,8 @@
+(library
+  (name assembler_core)
+  (modules ast lexer parser resolver encoder))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))
