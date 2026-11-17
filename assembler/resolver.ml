@@ -3,7 +3,7 @@ exception Error of string
 let resolve statements =
   let symbols = Hashtbl.create 16 in
 
-  (* First pass: labels name the current address; instructions occupy two bytes. *)
+  (* First pass: instructions occupy two bytes; data occupies its actual length. *)
   let rec collect_labels address = function
     | [] -> ()
     | Ast.Define_label name :: rest ->
@@ -15,6 +15,11 @@ let resolve statements =
         if address + 2 > 0x1000 then
           raise (Error "Program is too large for CHIP-8 memory");
         collect_labels (address + 2) rest
+    | Ast.Directive (Ast.Bytes values) :: rest ->
+        let size = List.length values in
+        if address + size > 0x1000 then
+          raise (Error "Program is too large for CHIP-8 memory");
+        collect_labels (address + size) rest
   in
   collect_labels 0x200 statements;
 
@@ -41,5 +46,7 @@ let resolve statements =
   List.filter_map
     (function
       | Ast.Define_label _ -> None
-      | Ast.Instruction instruction -> Some (resolve_instruction instruction))
+      | Ast.Instruction instruction ->
+          Some (Encoder.Instruction (resolve_instruction instruction))
+      | Ast.Directive (Ast.Bytes values) -> Some (Encoder.Bytes values))
     statements

@@ -2,10 +2,10 @@ let read_text_file filename =
   In_channel.with_open_text filename In_channel.input_all
 
 let write_rom output_path program =
-  (* Check every instruction before opening the output file. *)
-  List.iter (fun instruction -> ignore (Encoder.encode instruction)) program;
+  (* Check instructions and data before opening the output file. *)
+  List.iter Encoder.validate_item program;
   Out_channel.with_open_bin output_path (fun output ->
-      List.iter (Encoder.write_instruction output) program)
+      List.iter (Encoder.write_item output) program)
 
 let assemble input_path output_path =
   let source = read_text_file input_path in

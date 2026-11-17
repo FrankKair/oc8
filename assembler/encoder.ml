@@ -10,6 +10,9 @@ type instruction =
   | LoadIndex of int
   | Draw of int * int * int
 
+(* A ROM contains both encoded instructions and raw data. *)
+type item = Instruction of instruction | Bytes of int list
+
 let check_range name maximum value =
   if value < 0 || value > maximum then
     invalid_arg
@@ -57,3 +60,16 @@ let write_instruction output instruction =
   (* CHIP-8 stores the high byte first, then the low byte. *)
   output_byte output (opcode lsr 8);
   output_byte output (opcode land 0xFF)
+
+let validate_item = function
+  | Instruction instruction -> ignore (encode instruction)
+  | Bytes values -> List.iter (check_range "byte value" 0xFF) values
+
+let write_item output = function
+  | Instruction instruction -> write_instruction output instruction
+  | Bytes values ->
+      List.iter
+        (fun value ->
+          check_range "byte value" 0xFF value;
+          output_byte output value)
+        values

@@ -28,11 +28,13 @@ rule read = parse
   | "CLS" { CLS }
   | "I" { I }
   | "DRW" { DRW }
+  | "byte" { BYTE }
   | ['V' 'v'] (hex_digit as register) {
       REGISTER (int_of_string ("0x" ^ String.make 1 register))
     }
   | "0x" hex_digit+ as text { integer text }
   | digit+ as text { integer text }
+  | '.' { DOT }
   | ',' { COMMA }
   | identifier as text { IDENT text }
   | eof { EOF }

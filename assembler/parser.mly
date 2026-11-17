@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET CLS I DRW COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I DRW BYTE DOT COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -15,6 +15,7 @@ program:
 statement:
   | name=IDENT COLON { Ast.Define_label name }
   | item=instruction { Ast.Instruction item }
+  | item=directive { Ast.Directive item }
 
 instruction:
   | LD register=REGISTER COMMA value=INTEGER
@@ -43,3 +44,10 @@ instruction:
       { Ast.LoadIndex (Ast.Label name) }
   | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
       { Ast.Draw (x, y, height) }
+
+directive:
+  | DOT BYTE values=byte_values { Ast.Bytes values }
+
+byte_values:
+  | value=INTEGER { [value] }
+  | value=INTEGER COMMA rest=byte_values { value :: rest }

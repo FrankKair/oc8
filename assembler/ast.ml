@@ -13,4 +13,9 @@ type instruction =
   | LoadIndex of address
   | Draw of int * int * int
 
-type statement = Define_label of string | Instruction of instruction
+type directive = Bytes of int list
+
+type statement =
+  | Define_label of string
+  | Instruction of instruction
+  | Directive of directive
