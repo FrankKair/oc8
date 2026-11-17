@@ -20,8 +20,12 @@ statement:
 instruction:
   | LD register=REGISTER COMMA value=INTEGER
       { Ast.Load (register, value) }
+  | LD x=REGISTER COMMA y=REGISTER
+      { Ast.LoadRegister (x, y) }
   | ADD register=REGISTER COMMA value=INTEGER
       { Ast.Add (register, value) }
+  | ADD x=REGISTER COMMA y=REGISTER
+      { Ast.AddRegister (x, y) }
   | JP address=INTEGER
       { Ast.Jump (Ast.Literal address) }
   | JP name=IDENT

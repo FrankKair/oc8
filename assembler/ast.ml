@@ -13,6 +13,8 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of address
+  | LoadRegister of int * int
+  | AddRegister of int * int
   | Draw of int * int * int
 
 type directive = Bytes of int list

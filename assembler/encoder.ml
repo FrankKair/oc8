@@ -10,6 +10,8 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | LoadRegister of int * int
+  | AddRegister of int * int
   | Draw of int * int * int
 
 (* A ROM contains both encoded instructions and raw data. *)
@@ -59,6 +61,14 @@ let encode instruction =
   | LoadIndex address ->
       check_range "address" 0xFFF address;
       0xA000 lor address
+  | LoadRegister (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4)
+  | AddRegister (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8004 lor (x lsl 8) lor (y lsl 4)
   | Draw (x, y, height) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;

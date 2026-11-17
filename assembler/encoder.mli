@@ -10,6 +10,8 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | LoadRegister of int * int
+  | AddRegister of int * int
   | Draw of int * int * int
 
 type item = Instruction of instruction | Bytes of int list
