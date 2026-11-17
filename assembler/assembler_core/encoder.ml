@@ -18,6 +18,9 @@ type instruction =
   | ReadDelayTimer of int
   | SetDelayTimer of int
   | SetSoundTimer of int
+  | And of int * int
+  | Or of int * int
+  | Xor of int * int
   | Draw of int * int * int
 
 (* A ROM contains both encoded instructions and raw data. *)
@@ -93,6 +96,18 @@ let encode instruction =
   | SetSoundTimer register ->
       check_range "register" 0xF register;
       0xF000 lor (register lsl 8) lor 0x0018
+  | And (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0002
+  | Or (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0001
+  | Xor (x, y) ->
+      check_range "X register" 0xF x;
+      check_range "Y register" 0xF y;
+      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0003
   | Draw (x, y, height) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;

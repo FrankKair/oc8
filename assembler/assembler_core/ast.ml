@@ -21,6 +21,9 @@ type instruction =
   | ReadDelayTimer of int
   | SetDelayTimer of int
   | SetSoundTimer of int
+  | And of int * int
+  | Or of int * int
+  | Xor of int * int
   | Draw of int * int * int
 
 type directive = Bytes of int list

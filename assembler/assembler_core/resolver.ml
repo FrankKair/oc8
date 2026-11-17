@@ -51,6 +51,9 @@ let resolve statements =
     | Ast.ReadDelayTimer register -> Encoder.ReadDelayTimer register 
     | Ast.SetDelayTimer register -> Encoder.SetDelayTimer register 
     | Ast.SetSoundTimer register -> Encoder.SetSoundTimer register 
+    | Ast.And (x, y) -> Encoder.And (x, y)
+    | Ast.Or (x, y) -> Encoder.Or (x, y)
+    | Ast.Xor (x, y) -> Encoder.Xor (x, y)
     | Ast.Draw (x, y, height) -> Encoder.Draw (x, y, height)
   in
   List.filter_map

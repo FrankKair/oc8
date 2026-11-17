@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW BYTE DOT COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW OR AND XOR BYTE DOT COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -62,6 +62,12 @@ instruction:
       { Ast.SkipIfKeyPressed register }
   | SKNP register=REGISTER
       { Ast.SkipIfKeyNotPressed register }
+  | AND x=REGISTER COMMA y=REGISTER
+      { Ast.And (x, y) }
+  | OR x=REGISTER COMMA y=REGISTER
+      { Ast.Or (x, y) }
+  | XOR x=REGISTER COMMA y=REGISTER
+      { Ast.Xor (x, y) }
   | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
       { Ast.Draw (x, y, height) }
 

@@ -33,6 +33,9 @@ rule read = parse
   | "DRW" { DRW }
   | "SKP" { SKP }
   | "SKNP" { SKNP }
+  | "AND" { AND }
+  | "OR" { OR }
+  | "XOR" { XOR }
   | "byte" { BYTE }
   | ['V' 'v'] (hex_digit as register) {
       REGISTER (int_of_string ("0x" ^ String.make 1 register))
