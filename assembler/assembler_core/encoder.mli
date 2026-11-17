@@ -2,6 +2,7 @@ type instruction =
   | Load of int * int
   | Add of int * int
   | Jump of int
+  | JumpOffset of int
   | SkipIfEqual of int * int
   | SkipIfRegisterEqual of int * int
   | SkipIfNotEqual of int * int
@@ -10,6 +11,12 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | AddIndex of int
+  | LoadFont of int
+  | StoreBcd of int
+  | StoreRegisters of int
+  | LoadRegisters of int
+  | Random of int * int
   | LoadRegister of int * int
   | AddRegister of int * int
   | SkipIfKeyPressed of int

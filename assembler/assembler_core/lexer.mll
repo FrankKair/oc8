@@ -30,6 +30,9 @@ rule read = parse
   | "K" { K }
   | "DT" { DT }
   | "ST" { ST }
+  | "F" { F }
+  | "B" { B }
+  | "RND" { RND }
   | "DRW" { DRW }
   | "SKP" { SKP }
   | "SKNP" { SKNP }
@@ -48,6 +51,8 @@ rule read = parse
   | digit+ as text { integer text }
   | '.' { DOT }
   | ',' { COMMA }
+  | '[' { LBRACKET }
+  | ']' { RBRACKET }
   | identifier as text { IDENT text }
   | eof { EOF }
   | _ as character {

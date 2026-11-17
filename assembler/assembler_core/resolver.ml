@@ -35,6 +35,7 @@ let resolve statements =
     | Ast.Load (register, value) -> Encoder.Load (register, value)
     | Ast.Add (register, value) -> Encoder.Add (register, value)
     | Ast.Jump address -> Encoder.Jump (resolve_address address)
+    | Ast.JumpOffset address -> Encoder.JumpOffset (resolve_address address)
     | Ast.SkipIfEqual (register, value) -> Encoder.SkipIfEqual (register, value)
     | Ast.SkipIfRegisterEqual (x, y) -> Encoder.SkipIfRegisterEqual (x, y)
     | Ast.SkipIfNotEqual (register, value) -> Encoder.SkipIfNotEqual (register, value)
@@ -43,6 +44,12 @@ let resolve statements =
     | Ast.Return -> Encoder.Return
     | Ast.Cls -> Encoder.Cls
     | Ast.LoadIndex address -> Encoder.LoadIndex (resolve_address address)
+    | Ast.AddIndex register -> Encoder.AddIndex register
+    | Ast.LoadFont register -> Encoder.LoadFont register
+    | Ast.StoreBcd register -> Encoder.StoreBcd register
+    | Ast.StoreRegisters register -> Encoder.StoreRegisters register
+    | Ast.LoadRegisters register -> Encoder.LoadRegisters register
+    | Ast.Random (register, mask) -> Encoder.Random (register, mask)
     | Ast.LoadRegister (x, y) -> Encoder.LoadRegister (x, y)
     | Ast.AddRegister (x, y) -> Encoder.AddRegister (x, y)
     | Ast.SkipIfKeyPressed register -> Encoder.SkipIfKeyPressed register

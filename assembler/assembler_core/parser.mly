@@ -1,4 +1,7 @@
-%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW OR AND XOR SUB SUBN SHR SHL BYTE DOT COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS
+%token I K DT ST F B RND SKP SKNP DRW
+%token OR AND XOR SUB SUBN SHR SHL
+%token BYTE DOT COMMA COLON LBRACKET RBRACKET NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -26,10 +29,18 @@ instruction:
       { Ast.Add (register, value) }
   | ADD x=REGISTER COMMA y=REGISTER
       { Ast.AddRegister (x, y) }
+  | ADD I COMMA register=REGISTER
+      { Ast.AddIndex register }
   | JP address=INTEGER
       { Ast.Jump (Ast.Literal address) }
   | JP name=IDENT
       { Ast.Jump (Ast.Label name) }
+  | JP register=REGISTER COMMA target=address
+      {
+        if register <> 0 then
+          invalid_arg "JP offset requires V0 for original CHIP-8";
+        Ast.JumpOffset target
+      }
   | SE register=REGISTER COMMA value=INTEGER
       { Ast.SkipIfEqual (register, value) }
   | SE x=REGISTER COMMA y=REGISTER
@@ -58,6 +69,16 @@ instruction:
       { Ast.SetDelayTimer register }
   | LD ST COMMA register=REGISTER
       { Ast.SetSoundTimer register }
+  | LD F COMMA register=REGISTER
+      { Ast.LoadFont register }
+  | LD B COMMA register=REGISTER
+      { Ast.StoreBcd register }
+  | LD LBRACKET I RBRACKET COMMA register=REGISTER
+      { Ast.StoreRegisters register }
+  | LD register=REGISTER COMMA LBRACKET I RBRACKET
+      { Ast.LoadRegisters register }
+  | RND register=REGISTER COMMA mask=INTEGER
+      { Ast.Random (register, mask) }
   | SKP register=REGISTER
       { Ast.SkipIfKeyPressed register }
   | SKNP register=REGISTER
@@ -78,6 +99,10 @@ instruction:
       { Ast.ShiftLeft (x, y) }
   | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
       { Ast.Draw (x, y, height) }
+
+address:
+  | value=INTEGER { Ast.Literal value }
+  | name=IDENT { Ast.Label name }
 
 directive:
   | DOT BYTE values=byte_values { Ast.Bytes values }

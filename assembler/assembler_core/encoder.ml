@@ -2,6 +2,7 @@ type instruction =
   | Load of int * int
   | Add of int * int
   | Jump of int
+  | JumpOffset of int
   | SkipIfEqual of int * int
   | SkipIfRegisterEqual of int * int
   | SkipIfNotEqual of int * int
@@ -10,6 +11,12 @@ type instruction =
   | Return
   | Cls
   | LoadIndex of int
+  | AddIndex of int
+  | LoadFont of int
+  | StoreBcd of int
+  | StoreRegisters of int
+  | LoadRegisters of int
+  | Random of int * int
   | LoadRegister of int * int
   | AddRegister of int * int
   | SkipIfKeyPressed of int
@@ -48,6 +55,9 @@ let encode instruction =
   | Jump address ->
       check_range "address" 0xFFF address;
       0x1000 lor address
+  | JumpOffset address ->
+      check_range "address" 0xFFF address;
+      0xB000 lor address
   | SkipIfEqual (register, value) ->
       check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
@@ -74,6 +84,25 @@ let encode instruction =
   | LoadIndex address ->
       check_range "address" 0xFFF address;
       0xA000 lor address
+  | AddIndex register ->
+      check_range "register" 0xF register;
+      0xF01E lor (register lsl 8)
+  | LoadFont register ->
+      check_range "register" 0xF register;
+      0xF029 lor (register lsl 8)
+  | StoreBcd register ->
+      check_range "register" 0xF register;
+      0xF033 lor (register lsl 8)
+  | StoreRegisters register ->
+      check_range "register" 0xF register;
+      0xF055 lor (register lsl 8)
+  | LoadRegisters register ->
+      check_range "register" 0xF register;
+      0xF065 lor (register lsl 8)
+  | Random (register, mask) ->
+      check_range "register" 0xF register;
+      check_range "random mask" 0xFF mask;
+      0xC000 lor (register lsl 8) lor mask
   | LoadRegister (x, y) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;
