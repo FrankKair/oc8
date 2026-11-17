@@ -28,6 +28,8 @@ rule read = parse
   | "CLS" { CLS }
   | "I" { I }
   | "K" { K }
+  | "DT" { DT }
+  | "ST" { ST }
   | "DRW" { DRW }
   | "SKP" { SKP }
   | "SKNP" { SKNP }

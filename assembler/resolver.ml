@@ -48,6 +48,9 @@ let resolve statements =
     | Ast.SkipIfKeyPressed register -> Encoder.SkipIfKeyPressed register
     | Ast.SkipIfKeyNotPressed register -> Encoder.SkipIfKeyNotPressed register
     | Ast.WaitStoreKey register -> Encoder.WaitStoreKey register
+    | Ast.ReadDelayTimer register -> Encoder.ReadDelayTimer register 
+    | Ast.SetDelayTimer register -> Encoder.SetDelayTimer register 
+    | Ast.SetSoundTimer register -> Encoder.SetSoundTimer register 
     | Ast.Draw (x, y, height) -> Encoder.Draw (x, y, height)
   in
   List.filter_map

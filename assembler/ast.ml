@@ -18,6 +18,9 @@ type instruction =
   | SkipIfKeyPressed of int
   | SkipIfKeyNotPressed of int
   | WaitStoreKey of int
+  | ReadDelayTimer of int
+  | SetDelayTimer of int
+  | SetSoundTimer of int
   | Draw of int * int * int
 
 type directive = Bytes of int list

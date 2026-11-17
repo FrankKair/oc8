@@ -1,4 +1,4 @@
-%token LD ADD JP SE SNE CALL RET CLS I K SKP SKNP DRW BYTE DOT COMMA COLON NEWLINE EOF
+%token LD ADD JP SE SNE CALL RET CLS I K DT ST SKP SKNP DRW BYTE DOT COMMA COLON NEWLINE EOF
 %token <int> REGISTER INTEGER
 %token <string> IDENT
 
@@ -52,6 +52,12 @@ instruction:
       { Ast.LoadIndex (Ast.Label name) }
   | LD register=REGISTER COMMA K
       { Ast.WaitStoreKey register }
+  | LD register=REGISTER COMMA DT
+      { Ast.ReadDelayTimer register }
+  | LD DT COMMA register=REGISTER
+      { Ast.SetDelayTimer register }
+  | LD ST COMMA register=REGISTER
+      { Ast.SetSoundTimer register }
   | SKP register=REGISTER
       { Ast.SkipIfKeyPressed register }
   | SKNP register=REGISTER

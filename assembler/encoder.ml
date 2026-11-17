@@ -15,6 +15,9 @@ type instruction =
   | SkipIfKeyPressed of int
   | SkipIfKeyNotPressed of int
   | WaitStoreKey of int
+  | ReadDelayTimer of int
+  | SetDelayTimer of int
+  | SetSoundTimer of int
   | Draw of int * int * int
 
 (* A ROM contains both encoded instructions and raw data. *)
@@ -81,6 +84,15 @@ let encode instruction =
   | WaitStoreKey register ->
       check_range "register" 0xF register;
       0xF000 lor (register lsl 8) lor 0x000A
+  | ReadDelayTimer register ->
+      check_range "register" 0xF register;
+      0xF000 lor (register lsl 8) lor 0x0007
+  | SetDelayTimer register ->
+      check_range "register" 0xF register;
+      0xF000 lor (register lsl 8) lor 0x0015
+  | SetSoundTimer register ->
+      check_range "register" 0xF register;
+      0xF000 lor (register lsl 8) lor 0x0018
   | Draw (x, y, height) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;
