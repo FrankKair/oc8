@@ -12,6 +12,9 @@ type instruction =
   | LoadIndex of int
   | LoadRegister of int * int
   | AddRegister of int * int
+  | SkipIfKeyPressed of int
+  | SkipIfKeyNotPressed of int
+  | WaitStoreKey of int
   | Draw of int * int * int
 
 type item = Instruction of instruction | Bytes of int list

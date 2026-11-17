@@ -12,6 +12,9 @@ type instruction =
   | LoadIndex of int
   | LoadRegister of int * int
   | AddRegister of int * int
+  | SkipIfKeyPressed of int
+  | SkipIfKeyNotPressed of int
+  | WaitStoreKey of int
   | Draw of int * int * int
 
 (* A ROM contains both encoded instructions and raw data. *)
@@ -69,6 +72,15 @@ let encode instruction =
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;
       0x8004 lor (x lsl 8) lor (y lsl 4)
+  | SkipIfKeyPressed register ->
+      check_range "register" 0xF register;
+      0xE000 lor (register lsl 8) lor 0x009E
+  | SkipIfKeyNotPressed register ->
+      check_range "register" 0xF register;
+      0xE000 lor (register lsl 8) lor 0x00A1
+  | WaitStoreKey register ->
+      check_range "register" 0xF register;
+      0xF000 lor (register lsl 8) lor 0x000A
   | Draw (x, y, height) ->
       check_range "X register" 0xF x;
       check_range "Y register" 0xF y;

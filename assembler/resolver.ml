@@ -45,6 +45,9 @@ let resolve statements =
     | Ast.LoadIndex address -> Encoder.LoadIndex (resolve_address address)
     | Ast.LoadRegister (x, y) -> Encoder.LoadRegister (x, y)
     | Ast.AddRegister (x, y) -> Encoder.AddRegister (x, y)
+    | Ast.SkipIfKeyPressed register -> Encoder.SkipIfKeyPressed register
+    | Ast.SkipIfKeyNotPressed register -> Encoder.SkipIfKeyNotPressed register
+    | Ast.WaitStoreKey register -> Encoder.WaitStoreKey register
     | Ast.Draw (x, y, height) -> Encoder.Draw (x, y, height)
   in
   List.filter_map

@@ -15,6 +15,9 @@ type instruction =
   | LoadIndex of address
   | LoadRegister of int * int
   | AddRegister of int * int
+  | SkipIfKeyPressed of int
+  | SkipIfKeyNotPressed of int
+  | WaitStoreKey of int
   | Draw of int * int * int
 
 type directive = Bytes of int list
