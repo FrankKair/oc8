@@ -1,10 +1,13 @@
-all: emulator assembler
+all: emulator assembler compiler
 
 emulator:
 	$(MAKE) -C emulator build
 
 assembler:
 	$(MAKE) -C assembler build
+
+compiler:
+	$(MAKE) -C compiler build
 
 run: emulator
 	@test -n "$(ROM)" || { echo "Usage: make run ROM=path/to/game.ch8" >&2; exit 2; }
@@ -13,9 +16,11 @@ run: emulator
 test:
 	$(MAKE) -C emulator test
 	$(MAKE) -C assembler test
+	$(MAKE) -C compiler test
 
 clean:
 	$(MAKE) -C emulator clean
 	$(MAKE) -C assembler clean
+	$(MAKE) -C compiler clean
 
-.PHONY: all emulator assembler run test clean
+.PHONY: all emulator assembler compiler run test clean

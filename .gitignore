@@ -3,6 +3,8 @@
 /_opam/
 /assembler/_build/
 /assembler/_opam/
+/compiler/_build/
+/compiler/_opam/
 *.o
 *.dSYM/
 .DS_Store
