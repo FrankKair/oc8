@@ -1,3 +1,8 @@
 (executable
  (name main)
- (modules main))
+ (modules main ast lexer parser))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))
