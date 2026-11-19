@@ -11,6 +11,7 @@ rule read = parse
   | '\n' { Lexing.new_line lexbuf; NEWLINE }
   | "let" { LET }
   | '=' { EQUAL }
+  | "+" { PLUS }
   | digit+ as text { INTEGER (int_of_string text) }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

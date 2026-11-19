@@ -1,11 +1,15 @@
 let () =
-  let source = "let score = 0\nlet next_score = score\n" in
+  let source =
+    "let score = 0\nscore = score + 1\nlet next_score = score + 2\n"
+  in
   let lexbuf = Lexing.from_string source in
   let program = Parser.program Lexer.read lexbuf in
-  Printf.printf "Parsed %d declarations\n" (List.length program);
+  Printf.printf "Parsed %d statements\n" (List.length program);
   assert (
     program
     = [
         Ast.Let ("score", Ast.Integer 0);
-        Ast.Let ("next_score", Ast.Variable "score");
+        Ast.Assign ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1));
+        Ast.Let
+          ("next_score", Ast.Add (Ast.Variable "score", Ast.Integer 2))
       ])
