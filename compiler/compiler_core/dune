@@ -1,0 +1,8 @@
+(library
+ (name compiler_core)
+ (modules ast lexer parser semantic))
+
+(ocamllex lexer)
+
+(menhir
+ (modules parser))
