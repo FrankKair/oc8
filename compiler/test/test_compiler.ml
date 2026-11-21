@@ -66,6 +66,11 @@ let declarations_do_not_leak_between_programs () =
   Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
   expect_invalid [ Ast.Assign ("score", Ast.Integer 1) ]
 
+let codegen_load () =
+  assert (
+    Codegen.generate [ Ast.Let ("score", Ast.Integer 10) ]
+    = [ Codegen.Load ("V0", "10") ])
+
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
 
@@ -82,4 +87,5 @@ let () =
       ("assignment expression", checks_assignment_expression);
       ("self-reference in initializer", cannot_reference_own_initializer);
       ("independent programs", declarations_do_not_leak_between_programs);
+      ("codegen", codegen_load);
     ]
