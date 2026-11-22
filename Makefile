@@ -24,7 +24,7 @@ test:
 	$(MAKE) -C compiler test
 
 compiled-rom:
-	$(MAKE) -C compiler run
+	$(MAKE) -C compiler run FILE=test.c8s
 	$(MAKE) -C assembler run FILE=../compiler/test.asm OUT=_build/test.ch8
 
 clean:
