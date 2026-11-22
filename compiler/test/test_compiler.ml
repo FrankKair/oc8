@@ -2,7 +2,7 @@ open Compiler_core
 
 let parse source = Parser.program Lexer.read (Lexing.from_string source)
 
-let expect_invalid program =
+let expect_semantic_error program =
   let rejected =
     try
       Semantic.check program;
@@ -12,11 +12,11 @@ let expect_invalid program =
   if not rejected then
     failwith "Expected Semantic.Error, but checking succeeded"
 
-let cannot_declare_twice () =
-  expect_invalid
+let semantic_rejects_duplicate_declarations () =
+  expect_semantic_error
     [ Ast.Let ("score", Ast.Integer 0); Ast.Let ("score", Ast.Integer 1) ]
 
-let correct_let_assign_parsing () =
+let parser_builds_declarations_and_assignment () =
   let source =
     "let score = 0\nscore = score + 1\nlet next_score = score + 2\n"
   in
@@ -30,7 +30,7 @@ let correct_let_assign_parsing () =
   if parse source <> expected then
     failwith "Parsed AST did not match the expected declarations and assignment"
 
-let valid_declarations_and_assignment () =
+let semantic_accepts_declared_variable_uses () =
   Semantic.check
     [
       Ast.Let ("score", Ast.Integer 0);
@@ -38,38 +38,118 @@ let valid_declarations_and_assignment () =
       Ast.Let ("next_score", Ast.Add (Ast.Variable "score", Ast.Integer 2));
     ]
 
-let cannot_assign_undeclared_variable () =
-  expect_invalid [ Ast.Assign ("score", Ast.Integer 1) ]
+let semantic_rejects_undeclared_assignment_target () =
+  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
 
-let cannot_read_undeclared_variable () =
-  expect_invalid [ Ast.Let ("score", Ast.Variable "missing") ]
+let semantic_rejects_undeclared_initializer_variable () =
+  expect_semantic_error [ Ast.Let ("score", Ast.Variable "missing") ]
 
-let checks_both_addition_operands () =
-  expect_invalid
+let semantic_checks_both_addition_operands () =
+  expect_semantic_error
     [ Ast.Let ("score", Ast.Add (Ast.Variable "missing", Ast.Integer 1)) ];
-  expect_invalid
+  expect_semantic_error
     [ Ast.Let ("score", Ast.Add (Ast.Integer 1, Ast.Variable "missing")) ]
 
-let checks_assignment_expression () =
-  expect_invalid
+let semantic_rejects_undeclared_assignment_operand () =
+  expect_semantic_error
     [
       Ast.Let ("score", Ast.Integer 0);
       Ast.Assign ("score", Ast.Variable "missing");
     ]
 
-let cannot_reference_own_initializer () =
-  expect_invalid
+let semantic_rejects_self_reference_in_initializer () =
+  expect_semantic_error
     [ Ast.Let ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1)) ]
 
-let declarations_do_not_leak_between_programs () =
+let semantic_keeps_program_declarations_separate () =
   Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
   Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
-  expect_invalid [ Ast.Assign ("score", Ast.Integer 1) ]
+  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
 
-let codegen_load () =
+let codegen_initializes_integer_storage () =
   assert (
     Codegen.generate [ Ast.Let ("score", Ast.Integer 10) ]
-    = [ Codegen.Load ("V0", "10") ])
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "10");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
+      })
+
+let codegen_assignment_reuses_storage () =
+  assert (
+    Codegen.generate
+      [
+        Ast.Let ("score", Ast.Integer 10); Ast.Assign ("score", Ast.Integer 11);
+      ]
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "10");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("V0", "11");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
+      })
+
+(* A different initializer leaves 99 in V0, so copying score must reload it. *)
+let codegen_initializes_from_variable_storage () =
+  assert (
+    Codegen.generate
+      [
+        Ast.Let ("score", Ast.Integer 10);
+        Ast.Let ("other", Ast.Integer 99);
+        Ast.Let ("copy", Ast.Variable "score");
+      ]
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "10");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("V0", "99");
+            Codegen.Load ("I", "var_other");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Load ("I", "var_copy");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage =
+          [
+            Codegen.Storage ("var_score", "0");
+            Codegen.Storage ("var_other", "0");
+            Codegen.Storage ("var_copy", "0");
+          ];
+      })
+
+let codegen_adds_integer_to_variable () =
+  assert (
+    Codegen.generate
+      [
+        Ast.Let ("score", Ast.Integer 10);
+        Ast.Assign ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1));
+      ]
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "10");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Add ("V0", "1");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
+      })
 
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
@@ -78,14 +158,28 @@ let () =
   List.iter
     (fun (name, test) -> run_test name test)
     [
-      ("parsing declarations and assignment", correct_let_assign_parsing);
-      ("valid declarations and assignment", valid_declarations_and_assignment);
-      ("duplicate declaration", cannot_declare_twice);
-      ("undeclared assignment target", cannot_assign_undeclared_variable);
-      ("undeclared variable reference", cannot_read_undeclared_variable);
-      ("both addition operands", checks_both_addition_operands);
-      ("assignment expression", checks_assignment_expression);
-      ("self-reference in initializer", cannot_reference_own_initializer);
-      ("independent programs", declarations_do_not_leak_between_programs);
-      ("codegen", codegen_load);
+      ( "parser: builds declarations and assignment",
+        parser_builds_declarations_and_assignment );
+      ( "semantic: accepts declared variable uses",
+        semantic_accepts_declared_variable_uses );
+      ( "semantic: rejects duplicate declarations",
+        semantic_rejects_duplicate_declarations );
+      ( "semantic: rejects undeclared assignment target",
+        semantic_rejects_undeclared_assignment_target );
+      ( "semantic: rejects undeclared initializer variable",
+        semantic_rejects_undeclared_initializer_variable );
+      ( "semantic: checks both addition operands",
+        semantic_checks_both_addition_operands );
+      ( "semantic: rejects undeclared assignment operand",
+        semantic_rejects_undeclared_assignment_operand );
+      ( "semantic: rejects self-reference in initializer",
+        semantic_rejects_self_reference_in_initializer );
+      ( "semantic: keeps program declarations separate",
+        semantic_keeps_program_declarations_separate );
+      ( "codegen: initializes integer storage",
+        codegen_initializes_integer_storage );
+      ("codegen: assignment reuses storage", codegen_assignment_reuses_storage);
+      ( "codegen: initializes from variable storage",
+        codegen_initializes_from_variable_storage );
+      ("codegen: adds integer to variable", codegen_adds_integer_to_variable);
     ]

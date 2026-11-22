@@ -1,4 +1,9 @@
-type instruction = Load of string * string
+type instruction =
+  | Load of string * string
+  | Add of string * string
+  | Storage of string * string
 
-val generate : Ast.statement list -> instruction list
-val to_assembly : instruction list -> string list
+type generated_program = { code : instruction list; storage : instruction list }
+
+val generate : Ast.statement list -> generated_program
+val to_assembly : generated_program -> string list
