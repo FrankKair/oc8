@@ -1,6 +1,6 @@
 # oc8
 
-[![CI](https://github.com/FrankKair/oc8/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FrankKair/oc8/actions/workflows/ci.yml)
+[![CI](https://github.com/FrankKair/oc8/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/FrankKair/oc8/actions/workflows/ci.yml)
 
 A CHIP-8 emulator in C23, with an OCaml assembler, and a compiler.
 
