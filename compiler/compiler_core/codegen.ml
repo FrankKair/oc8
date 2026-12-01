@@ -15,8 +15,12 @@ let rec generate_expression = function
   | Ast.Variable name -> [ Load ("I", "var_" ^ name); Load ("V0", "[I]") ]
   | Ast.Add (left, Ast.Integer num) ->
       generate_expression left @ [ Add ("V0", string_of_int num) ]
-  | Ast.Add _ ->
-      failwith "Addition with non-integer right operand not implemented"
+  | Ast.Add (left, Ast.Variable name) ->
+      generate_expression left
+      @ [ Load ("V1", "V0") ]
+      @ generate_expression (Ast.Variable name)
+      @ [ Add ("V0", "V1") ]
+  | Ast.Add _ -> failwith "Addition with this right operand not implemented"
 
 let generate_statement = function
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->

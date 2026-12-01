@@ -151,6 +151,40 @@ let codegen_adds_integer_to_variable () =
         storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
+let codegen_adds_two_variables () =
+  assert (
+    Codegen.generate
+      [
+        Ast.Let ("score", Ast.Integer 10);
+        Ast.Let ("bonus", Ast.Integer 5);
+        Ast.Let ("total", Ast.Add (Ast.Variable "score", Ast.Variable "bonus"));
+      ]
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "10");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("V0", "5");
+            Codegen.Load ("I", "var_bonus");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("I", "var_score");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Load ("V1", "V0");
+            Codegen.Load ("I", "var_bonus");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Add ("V0", "V1");
+            Codegen.Load ("I", "var_total");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage =
+          [
+            Codegen.Storage ("var_score", "0");
+            Codegen.Storage ("var_bonus", "0");
+            Codegen.Storage ("var_total", "0");
+          ];
+      })
+
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
 
@@ -182,4 +216,5 @@ let () =
       ( "codegen: initializes from variable storage",
         codegen_initializes_from_variable_storage );
       ("codegen: adds integer to variable", codegen_adds_integer_to_variable);
+      ("codegen: adds two variables", codegen_adds_two_variables);
     ]
