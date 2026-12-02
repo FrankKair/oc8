@@ -30,6 +30,17 @@ let parser_builds_declarations_and_assignment () =
   if parse source <> expected then
     failwith "Parsed AST did not match the expected declarations and assignment"
 
+let parser_groups_parenthesized_addition () =
+  let a = Ast.Variable "a" in
+  let b = Ast.Variable "b" in
+  let c = Ast.Variable "c" in
+  assert (
+    parse "let total = a + b + c"
+    = [ Ast.Let ("total", Ast.Add (Ast.Add (a, b), c)) ]);
+  assert (
+    parse "let total = a + (b + c)"
+    = [ Ast.Let ("total", Ast.Add (a, Ast.Add (b, c))) ])
+
 let semantic_accepts_declared_variable_uses () =
   Semantic.check
     [
@@ -194,6 +205,8 @@ let () =
     [
       ( "parser: builds declarations and assignment",
         parser_builds_declarations_and_assignment );
+      ( "parser: groups parenthesized addition",
+        parser_groups_parenthesized_addition );
       ( "semantic: accepts declared variable uses",
         semantic_accepts_declared_variable_uses );
       ( "semantic: rejects duplicate declarations",

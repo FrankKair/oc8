@@ -12,6 +12,8 @@ rule read = parse
   | "let" { LET }
   | '=' { EQUAL }
   | "+" { PLUS }
+  | '(' { LPAREN }
+  | ')' { RPAREN }
   | digit+ as text { INTEGER (int_of_string text) }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

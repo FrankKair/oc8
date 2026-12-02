@@ -1,4 +1,4 @@
-%token LET EQUAL PLUS
+%token LET EQUAL PLUS LPAREN RPAREN
 %token <string> IDENTIFIER
 %token <int> INTEGER
 %token NEWLINE EOF
@@ -26,5 +26,7 @@ expression:
       { Ast.Integer i }
   | v=IDENTIFIER
       { Ast.Variable v }
+  | LPAREN e=expression RPAREN
+      { e }
   | x=expression PLUS y=expression
       { Ast.Add (x, y) }
