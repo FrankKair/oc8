@@ -11,9 +11,14 @@ rule read = parse
   | '\n' { Lexing.new_line lexbuf; NEWLINE }
   | "let" { LET }
   | '=' { EQUAL }
-  | "+" { PLUS }
+  | '+' { PLUS }
   | '(' { LPAREN }
   | ')' { RPAREN }
+  | "if" { IF }
+  | "then" { THEN }
+  | "else" { ELSE }
+  | "end" { END }
+  | "==" { EQUAL_EQUAL }
   | digit+ as text { INTEGER (int_of_string text) }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

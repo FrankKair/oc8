@@ -1,6 +1,9 @@
 type instruction =
   | Load of string * string
   | Add of string * string
+  | SkipEqual of string * string
+  | Jump of string
+  | Label of string
   | Storage of string * string
 
 type generated_program = { code : instruction list; storage : instruction list }
@@ -8,6 +11,9 @@ type generated_program = { code : instruction list; storage : instruction list }
 let instruction_to_string = function
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
+  | SkipEqual (register, value) -> Printf.sprintf "SE %s, %s" register value
+  | Jump target -> Printf.sprintf "JP %s" target
+  | Label name -> name ^ ":"
   | Storage (name, value) -> Printf.sprintf "%s:\n    .byte %s" name value
 
 let rec temporary_slots = function
@@ -27,38 +33,79 @@ let rec generate_expression depth = function
       @ generate_expression depth (Ast.Variable name)
       @ [ Add ("V0", "V1") ]
   | Ast.Add (left, right) ->
-      let slot = "temp_" ^ string_of_int depth in
-      generate_expression depth left
-      @ [ Load ("I", slot); Load ("[I]", "V0") ]
-      @ generate_expression (depth + 1) right
-      @ [ Load ("V1", "V0") ]
-      @ [ Load ("I", slot); Load ("V0", "[I]") ]
-      @ [ Add ("V0", "V1") ]
+      generate_saved_operands depth left right @ [ Add ("V0", "V1") ]
 
-let generate_statement = function
+(* Leave the left result in V0 and the right result in V1. *)
+and generate_saved_operands depth left right =
+  let slot = "temp_" ^ string_of_int depth in
+  generate_expression depth left
+  @ [ Load ("I", slot); Load ("[I]", "V0") ]
+  @ generate_expression (depth + 1) right
+  @ [ Load ("V1", "V0"); Load ("I", slot); Load ("V0", "[I]") ]
+
+let generate_condition = function
+  | Ast.Equals (left, Ast.Integer value) ->
+      generate_expression 0 left @ [ SkipEqual ("V0", string_of_int value) ]
+  | Ast.Equals (left, right) ->
+      generate_saved_operands 0 left right @ [ SkipEqual ("V0", "V1") ]
+
+let rec generate_statement fresh_if_label = function
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
       let label = "var_" ^ name in
       generate_expression 0 expression
       @ [ Load ("I", label); Load ("[I]", "V0") ]
+  | Ast.If (condition, then_body, else_body) -> (
+      let end_label = fresh_if_label () in
+      let generate_body = List.concat_map (generate_statement fresh_if_label) in
+      let condition_code = generate_condition condition in
+      match else_body with
+      | [] ->
+          condition_code @ [ Jump end_label ] @ generate_body then_body
+          @ [ Label end_label ]
+      | _ ->
+          let else_label = fresh_if_label () in
+          let then_code = generate_body then_body in
+          let else_code = generate_body else_body in
+          condition_code @ [ Jump else_label ] @ then_code
+          @ [ Jump end_label; Label else_label ]
+          @ else_code @ [ Label end_label ])
 
 let generate_storage = function
   | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
   | Ast.Assign _ -> None
+  | Ast.If _ -> None
 
-let generate program =
-  let slot_count =
-    List.fold_left
-      (fun largest statement ->
+let rec slot_count statements =
+  List.fold_left
+    (fun largest statement ->
+      let needed =
         match statement with
         | Ast.Let (_, expression) | Ast.Assign (_, expression) ->
-            max largest (temporary_slots expression))
-      0 program
+            temporary_slots expression
+        | Ast.If (Ast.Equals (left, right), then_body, else_body) ->
+            let condition_slots =
+              match right with
+              | Ast.Integer _ -> temporary_slots left
+              | _ -> max (temporary_slots left) (1 + temporary_slots right)
+            in
+            max condition_slots
+              (max (slot_count then_body) (slot_count else_body))
+      in
+      max largest needed)
+    0 statements
+
+let generate program =
+  let next_if = ref 0 in
+  let fresh_if_label () =
+    let label = "if_end_" ^ string_of_int !next_if in
+    incr next_if;
+    label
   in
   {
-    code = List.concat_map generate_statement program;
+    code = List.concat_map (generate_statement fresh_if_label) program;
     storage =
       List.filter_map generate_storage program
-      @ List.init slot_count (fun depth ->
+      @ List.init (slot_count program) (fun depth ->
           Storage ("temp_" ^ string_of_int depth, "0"));
   }
 

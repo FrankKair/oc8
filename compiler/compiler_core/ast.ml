@@ -3,4 +3,9 @@ type expression =
   | Variable of string
   | Add of expression * expression
 
-type statement = Let of string * expression | Assign of string * expression
+type condition = Equals of expression * expression
+
+type statement =
+  | Let of string * expression
+  | Assign of string * expression
+  | If of condition * statement list * statement list

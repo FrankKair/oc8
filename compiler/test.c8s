@@ -1,2 +1,4 @@
 let score = 10
-score = score + 1
+if score == 10 then
+  score = 11
+end

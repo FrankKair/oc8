@@ -13,8 +13,13 @@ let rec check_expression names = function
       check_expression names left;
       check_expression names right
 
+let check_condition names = function
+  | Ast.Equals (left, right) ->
+      check_expression names left;
+      check_expression names right
+
 let check program =
-  let check_statement names = function
+  let rec check_statement names = function
     | Ast.Let (name, init) ->
         if Names.mem name names then
           raise (Error ("Variable already exists: " ^ name));
@@ -23,6 +28,17 @@ let check program =
     | Ast.Assign (name, expression) ->
         required_declared names name;
         check_expression names expression;
+        names
+    | Ast.If (condition, then_body, else_body) ->
+        check_condition names condition;
+        let check_body =
+          List.iter (function
+            | Ast.Let _ ->
+                raise (Error "Declarations inside if are not supported")
+            | statement -> ignore (check_statement names statement))
+        in
+        check_body then_body;
+        check_body else_body;
         names
   in
   ignore (List.fold_left check_statement Names.empty program)

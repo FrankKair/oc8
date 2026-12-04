@@ -87,10 +87,7 @@ let codegen_initializes_integer_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage =
-          [
-            Codegen.Storage ("var_score", "0");
-          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
 let codegen_assignment_reuses_storage () =
@@ -109,10 +106,7 @@ let codegen_assignment_reuses_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage =
-          [
-            Codegen.Storage ("var_score", "0");
-          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
 (* A different initializer leaves 99 in V0, so copying score must reload it. *)
@@ -165,10 +159,7 @@ let codegen_adds_integer_to_variable () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage =
-          [
-            Codegen.Storage ("var_score", "0");
-          ];
+        storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
 let codegen_adds_two_variables () =
@@ -261,6 +252,63 @@ let codegen_preserves_left_operand () =
           ];
       })
 
+let codegen_skips_if_body_on_unequal_literal () =
+  let program = parse "if score == 10 then\nscore = 11\nend\n" in
+  let generated = Codegen.generate program in
+  assert (generated.storage = []);
+  assert (
+    generated.code
+    = [
+        Codegen.Load ("I", "var_score");
+        Codegen.Load ("V0", "[I]");
+        Codegen.SkipEqual ("V0", "10");
+        Codegen.Jump "if_end_0";
+        Codegen.Load ("V0", "11");
+        Codegen.Load ("I", "var_score");
+        Codegen.Load ("[I]", "V0");
+        Codegen.Label "if_end_0";
+      ])
+
+let codegen_compares_variables_and_branches () =
+  let program =
+    parse "if score == bonus then\nscore = 11\nelse\nscore = 9\nend\n"
+  in
+  let generated = Codegen.generate program in
+  assert (generated.storage = [ Codegen.Storage ("temp_0", "0") ]);
+  assert (
+    Codegen.to_assembly generated
+    = [
+        "LD I, var_score";
+        "LD V0, [I]";
+        "LD I, temp_0";
+        "LD [I], V0";
+        "LD I, var_bonus";
+        "LD V0, [I]";
+        "LD V1, V0";
+        "LD I, temp_0";
+        "LD V0, [I]";
+        "SE V0, V1";
+        "JP if_end_1";
+        "LD V0, 11";
+        "LD I, var_score";
+        "LD [I], V0";
+        "JP if_end_0";
+        "if_end_1:";
+        "LD V0, 9";
+        "LD I, var_score";
+        "LD [I], V0";
+        "if_end_0:";
+        "stop:";
+        "  JP stop";
+        "temp_0:\n    .byte 0";
+      ])
+
+let semantic_checks_else_body () =
+  let header = "let score = 10\nif score == 10 then\nscore = 11\nelse\n" in
+  Semantic.check (parse (header ^ "score = 9\nend\n"));
+  expect_semantic_error (parse (header ^ "missing = 9\nend\n"));
+  expect_semantic_error (parse (header ^ "let local = 9\nend\n"))
+
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
 
@@ -297,4 +345,9 @@ let () =
       ("codegen: adds two variables", codegen_adds_two_variables);
       ( "codegen: preserves left operand across nested addition",
         codegen_preserves_left_operand );
+      ( "codegen: skips if body on unequal literal",
+        codegen_skips_if_body_on_unequal_literal );
+      ( "codegen: compares variables and branches",
+        codegen_compares_variables_and_branches );
+      ("semantic: checks else body", semantic_checks_else_body);
     ]
