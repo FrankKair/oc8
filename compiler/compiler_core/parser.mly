@@ -3,6 +3,7 @@
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL
+%token WHILE DO
 
 %left PLUS
 
@@ -23,6 +24,8 @@ statement:
       { Ast.Assign (name, e) }
   | IF c=condition THEN NEWLINE body=block otherwise=else_block END
       { Ast.If (c, body, otherwise) }
+  | WHILE c=condition DO NEWLINE body=block END
+      { Ast.While (c, body) }
 
 else_block:
   | { [] }

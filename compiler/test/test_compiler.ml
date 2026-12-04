@@ -309,6 +309,26 @@ let semantic_checks_else_body () =
   expect_semantic_error (parse (header ^ "missing = 9\nend\n"));
   expect_semantic_error (parse (header ^ "let local = 9\nend\n"))
 
+let codegen_rechecks_while_condition () =
+  let program = parse "while score == 10 do\nscore = 11\nend\n" in
+  Semantic.check (Ast.Let ("score", Ast.Integer 10) :: program);
+  let generated = Codegen.generate program in
+  assert (generated.storage = []);
+  assert (
+    generated.code
+    = [
+        Codegen.Label "while_start_0";
+        Codegen.Load ("I", "var_score");
+        Codegen.Load ("V0", "[I]");
+        Codegen.SkipEqual ("V0", "10");
+        Codegen.Jump "while_end_1";
+        Codegen.Load ("V0", "11");
+        Codegen.Load ("I", "var_score");
+        Codegen.Load ("[I]", "V0");
+        Codegen.Jump "while_start_0";
+        Codegen.Label "while_end_1";
+      ])
+
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
 
@@ -350,4 +370,5 @@ let () =
       ( "codegen: compares variables and branches",
         codegen_compares_variables_and_branches );
       ("semantic: checks else body", semantic_checks_else_body);
+      ("codegen: rechecks while condition", codegen_rechecks_while_condition);
     ]

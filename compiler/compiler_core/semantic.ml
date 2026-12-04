@@ -18,27 +18,32 @@ let check_condition names = function
       check_expression names left;
       check_expression names right
 
-let check program =
-  let rec check_statement names = function
-    | Ast.Let (name, init) ->
-        if Names.mem name names then
-          raise (Error ("Variable already exists: " ^ name));
-        check_expression names init;
-        Names.add name names
-    | Ast.Assign (name, expression) ->
-        required_declared names name;
-        check_expression names expression;
-        names
-    | Ast.If (condition, then_body, else_body) ->
-        check_condition names condition;
-        let check_body =
-          List.iter (function
-            | Ast.Let _ ->
-                raise (Error "Declarations inside if are not supported")
-            | statement -> ignore (check_statement names statement))
-        in
-        check_body then_body;
-        check_body else_body;
-        names
-  in
-  ignore (List.fold_left check_statement Names.empty program)
+let rec check_statement names = function
+  | Ast.Let (name, init) ->
+      if Names.mem name names then
+        raise (Error ("Variable already exists: " ^ name));
+      check_expression names init;
+      Names.add name names
+  | Ast.Assign (name, expression) ->
+      required_declared names name;
+      check_expression names expression;
+      names
+  | Ast.If (condition, then_body, else_body) ->
+      check_condition names condition;
+      check_body names then_body;
+      check_body names else_body;
+      names
+  | Ast.While (condition, body) ->
+      check_condition names condition;
+      check_body names body;
+      names
+
+and check_body names body =
+  List.iter
+    (function
+      | Ast.Let _ ->
+          raise (Error "Declarations inside blocks are not supported")
+      | statement -> ignore (check_statement names statement))
+    body
+
+let check program = ignore (List.fold_left check_statement Names.empty program)

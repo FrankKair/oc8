@@ -19,6 +19,8 @@ rule read = parse
   | "else" { ELSE }
   | "end" { END }
   | "==" { EQUAL_EQUAL }
+  | "while" { WHILE }
+  | "do" { DO }
   | digit+ as text { INTEGER (int_of_string text) }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }
