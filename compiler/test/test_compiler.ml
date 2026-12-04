@@ -87,7 +87,10 @@ let codegen_initializes_integer_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage =
+          [
+            Codegen.Storage ("var_score", "0");
+          ];
       })
 
 let codegen_assignment_reuses_storage () =
@@ -106,7 +109,10 @@ let codegen_assignment_reuses_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage =
+          [
+            Codegen.Storage ("var_score", "0");
+          ];
       })
 
 (* A different initializer leaves 99 in V0, so copying score must reload it. *)
@@ -159,7 +165,10 @@ let codegen_adds_integer_to_variable () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage =
+          [
+            Codegen.Storage ("var_score", "0");
+          ];
       })
 
 let codegen_adds_two_variables () =
@@ -193,6 +202,62 @@ let codegen_adds_two_variables () =
             Codegen.Storage ("var_score", "0");
             Codegen.Storage ("var_bonus", "0");
             Codegen.Storage ("var_total", "0");
+          ];
+      })
+
+let codegen_preserves_left_operand () =
+  assert (
+    Codegen.generate
+      [
+        Ast.Let ("a", Ast.Integer 1);
+        Ast.Let ("b", Ast.Integer 2);
+        Ast.Let ("c", Ast.Integer 3);
+        Ast.Let
+          ( "total",
+            Ast.Add
+              (Ast.Variable "a", Ast.Add (Ast.Variable "b", Ast.Variable "c"))
+          );
+      ]
+    = {
+        code =
+          [
+            Codegen.Load ("V0", "1");
+            Codegen.Load ("I", "var_a");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("V0", "2");
+            Codegen.Load ("I", "var_b");
+            Codegen.Load ("[I]", "V0");
+            Codegen.Load ("V0", "3");
+            Codegen.Load ("I", "var_c");
+            Codegen.Load ("[I]", "V0");
+            (* Read a and save it. *)
+            Codegen.Load ("I", "var_a");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Load ("I", "temp_0");
+            Codegen.Load ("[I]", "V0");
+            (* Calculate b + c using the variable-addition branch. *)
+            Codegen.Load ("I", "var_b");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Load ("V1", "V0");
+            Codegen.Load ("I", "var_c");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Add ("V0", "V1");
+            (* Save the 5 in V1, reload the 1 into V0, then add. *)
+            Codegen.Load ("V1", "V0");
+            Codegen.Load ("I", "temp_0");
+            Codegen.Load ("V0", "[I]");
+            Codegen.Add ("V0", "V1");
+            (* Store the 6 in total. *)
+            Codegen.Load ("I", "var_total");
+            Codegen.Load ("[I]", "V0");
+          ];
+        storage =
+          [
+            Codegen.Storage ("var_a", "0");
+            Codegen.Storage ("var_b", "0");
+            Codegen.Storage ("var_c", "0");
+            Codegen.Storage ("var_total", "0");
+            Codegen.Storage ("temp_0", "0");
           ];
       })
 
@@ -230,4 +295,6 @@ let () =
         codegen_initializes_from_variable_storage );
       ("codegen: adds integer to variable", codegen_adds_integer_to_variable);
       ("codegen: adds two variables", codegen_adds_two_variables);
+      ( "codegen: preserves left operand across nested addition",
+        codegen_preserves_left_operand );
     ]
