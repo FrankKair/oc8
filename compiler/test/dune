@@ -1,3 +1,9 @@
-(test
- (name test_compiler)
+(library
+ (name compiler_test_support)
+ (modules compiler_test_support)
  (libraries compiler_core))
+
+(tests
+ (names test_parser test_semantic test_codegen)
+ (modules test_parser test_semantic test_codegen)
+ (libraries compiler_core compiler_test_support))

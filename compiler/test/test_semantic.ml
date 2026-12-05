@@ -1,0 +1,80 @@
+open Compiler_core
+open Compiler_test_support
+
+let expect_semantic_error program =
+  let rejected =
+    try
+      Semantic.check program;
+      false
+    with Semantic.Error _ -> true
+  in
+  if not rejected then
+    failwith "Expected Semantic.Error, but checking succeeded"
+
+let semantic_rejects_duplicate_declarations () =
+  expect_semantic_error
+    [ Ast.Let ("score", Ast.Integer 0); Ast.Let ("score", Ast.Integer 1) ]
+
+let semantic_accepts_declared_variable_uses () =
+  Semantic.check
+    [
+      Ast.Let ("score", Ast.Integer 0);
+      Ast.Assign ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1));
+      Ast.Let ("next_score", Ast.Add (Ast.Variable "score", Ast.Integer 2));
+    ]
+
+let semantic_rejects_undeclared_assignment_target () =
+  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
+
+let semantic_rejects_undeclared_initializer_variable () =
+  expect_semantic_error [ Ast.Let ("score", Ast.Variable "missing") ]
+
+let semantic_checks_both_addition_operands () =
+  expect_semantic_error
+    [ Ast.Let ("score", Ast.Add (Ast.Variable "missing", Ast.Integer 1)) ];
+  expect_semantic_error
+    [ Ast.Let ("score", Ast.Add (Ast.Integer 1, Ast.Variable "missing")) ]
+
+let semantic_rejects_undeclared_assignment_operand () =
+  expect_semantic_error
+    [
+      Ast.Let ("score", Ast.Integer 0);
+      Ast.Assign ("score", Ast.Variable "missing");
+    ]
+
+let semantic_rejects_self_reference_in_initializer () =
+  expect_semantic_error
+    [ Ast.Let ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1)) ]
+
+let semantic_keeps_program_declarations_separate () =
+  Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
+  Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
+  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
+
+let semantic_checks_else_body () =
+  let header = "let score = 10\nif score == 10 then\nscore = 11\nelse\n" in
+  Semantic.check (parse (header ^ "score = 9\nend\n"));
+  expect_semantic_error (parse (header ^ "missing = 9\nend\n"));
+  expect_semantic_error (parse (header ^ "let local = 9\nend\n"))
+
+let () =
+  run
+    [
+      ( "semantic: accepts declared variable uses",
+        semantic_accepts_declared_variable_uses );
+      ( "semantic: rejects duplicate declarations",
+        semantic_rejects_duplicate_declarations );
+      ( "semantic: rejects undeclared assignment target",
+        semantic_rejects_undeclared_assignment_target );
+      ( "semantic: rejects undeclared initializer variable",
+        semantic_rejects_undeclared_initializer_variable );
+      ( "semantic: checks both addition operands",
+        semantic_checks_both_addition_operands );
+      ( "semantic: rejects undeclared assignment operand",
+        semantic_rejects_undeclared_assignment_operand );
+      ( "semantic: rejects self-reference in initializer",
+        semantic_rejects_self_reference_in_initializer );
+      ( "semantic: keeps program declarations separate",
+        semantic_keeps_program_declarations_separate );
+      ("semantic: checks else body", semantic_checks_else_body);
+    ]

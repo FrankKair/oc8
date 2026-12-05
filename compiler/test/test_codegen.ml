@@ -1,81 +1,5 @@
 open Compiler_core
-
-let parse source = Parser.program Lexer.read (Lexing.from_string source)
-
-let expect_semantic_error program =
-  let rejected =
-    try
-      Semantic.check program;
-      false
-    with Semantic.Error _ -> true
-  in
-  if not rejected then
-    failwith "Expected Semantic.Error, but checking succeeded"
-
-let semantic_rejects_duplicate_declarations () =
-  expect_semantic_error
-    [ Ast.Let ("score", Ast.Integer 0); Ast.Let ("score", Ast.Integer 1) ]
-
-let parser_builds_declarations_and_assignment () =
-  let source =
-    "let score = 0\nscore = score + 1\nlet next_score = score + 2\n"
-  in
-  let expected =
-    [
-      Ast.Let ("score", Ast.Integer 0);
-      Ast.Assign ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1));
-      Ast.Let ("next_score", Ast.Add (Ast.Variable "score", Ast.Integer 2));
-    ]
-  in
-  if parse source <> expected then
-    failwith "Parsed AST did not match the expected declarations and assignment"
-
-let parser_groups_parenthesized_addition () =
-  let a = Ast.Variable "a" in
-  let b = Ast.Variable "b" in
-  let c = Ast.Variable "c" in
-  assert (
-    parse "let total = a + b + c"
-    = [ Ast.Let ("total", Ast.Add (Ast.Add (a, b), c)) ]);
-  assert (
-    parse "let total = a + (b + c)"
-    = [ Ast.Let ("total", Ast.Add (a, Ast.Add (b, c))) ])
-
-let semantic_accepts_declared_variable_uses () =
-  Semantic.check
-    [
-      Ast.Let ("score", Ast.Integer 0);
-      Ast.Assign ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1));
-      Ast.Let ("next_score", Ast.Add (Ast.Variable "score", Ast.Integer 2));
-    ]
-
-let semantic_rejects_undeclared_assignment_target () =
-  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
-
-let semantic_rejects_undeclared_initializer_variable () =
-  expect_semantic_error [ Ast.Let ("score", Ast.Variable "missing") ]
-
-let semantic_checks_both_addition_operands () =
-  expect_semantic_error
-    [ Ast.Let ("score", Ast.Add (Ast.Variable "missing", Ast.Integer 1)) ];
-  expect_semantic_error
-    [ Ast.Let ("score", Ast.Add (Ast.Integer 1, Ast.Variable "missing")) ]
-
-let semantic_rejects_undeclared_assignment_operand () =
-  expect_semantic_error
-    [
-      Ast.Let ("score", Ast.Integer 0);
-      Ast.Assign ("score", Ast.Variable "missing");
-    ]
-
-let semantic_rejects_self_reference_in_initializer () =
-  expect_semantic_error
-    [ Ast.Let ("score", Ast.Add (Ast.Variable "score", Ast.Integer 1)) ]
-
-let semantic_keeps_program_declarations_separate () =
-  Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
-  Semantic.check [ Ast.Let ("score", Ast.Integer 0) ];
-  expect_semantic_error [ Ast.Assign ("score", Ast.Integer 1) ]
+open Compiler_test_support
 
 let codegen_initializes_integer_storage () =
   assert (
@@ -303,12 +227,6 @@ let codegen_compares_variables_and_branches () =
         "temp_0:\n    .byte 0";
       ])
 
-let semantic_checks_else_body () =
-  let header = "let score = 10\nif score == 10 then\nscore = 11\nelse\n" in
-  Semantic.check (parse (header ^ "score = 9\nend\n"));
-  expect_semantic_error (parse (header ^ "missing = 9\nend\n"));
-  expect_semantic_error (parse (header ^ "let local = 9\nend\n"))
-
 let codegen_rechecks_while_condition () =
   let program = parse "while score == 10 do\nscore = 11\nend\n" in
   Semantic.check (Ast.Let ("score", Ast.Integer 10) :: program);
@@ -338,34 +256,9 @@ let codegen_emits_sne_with_literal () =
   assert (List.mem (Codegen.SkipNotEqual ("V0", "3")) generated.code);
   assert (generated.storage = [ Codegen.Storage ("var_score", "0") ])
 
-let run_test name test =
-  try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
-
 let () =
-  List.iter
-    (fun (name, test) -> run_test name test)
+  run
     [
-      ( "parser: builds declarations and assignment",
-        parser_builds_declarations_and_assignment );
-      ( "parser: groups parenthesized addition",
-        parser_groups_parenthesized_addition );
-      ( "semantic: accepts declared variable uses",
-        semantic_accepts_declared_variable_uses );
-      ( "semantic: rejects duplicate declarations",
-        semantic_rejects_duplicate_declarations );
-      ( "semantic: rejects undeclared assignment target",
-        semantic_rejects_undeclared_assignment_target );
-      ( "semantic: rejects undeclared initializer variable",
-        semantic_rejects_undeclared_initializer_variable );
-      ( "semantic: checks both addition operands",
-        semantic_checks_both_addition_operands );
-      ( "semantic: rejects undeclared assignment operand",
-        semantic_rejects_undeclared_assignment_operand );
-      ( "semantic: rejects self-reference in initializer",
-        semantic_rejects_self_reference_in_initializer );
-      ( "semantic: keeps program declarations separate",
-        semantic_keeps_program_declarations_separate );
-      ("semantic: checks else body", semantic_checks_else_body);
       ( "codegen: initializes integer storage",
         codegen_initializes_integer_storage );
       ("codegen: assignment reuses storage", codegen_assignment_reuses_storage);
