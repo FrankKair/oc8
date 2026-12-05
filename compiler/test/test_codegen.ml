@@ -332,6 +332,24 @@ let codegen_skips_jump_when_key_is_held () =
         "  JP stop";
       ])
 
+let codegen_waits_until_delay_timer_is_zero () =
+  let program = parse "wait_ticks(7 + 1)\n" in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (
+    Codegen.to_assembly generated
+    = [
+        "LD V0, 7";
+        "ADD V0, 1";
+        "LD DT, V0";
+        "wait_loop_0:";
+        "LD V0, DT";
+        "SE V0, 0";
+        "JP wait_loop_0";
+        "stop:";
+        "  JP stop";
+      ])
+
 let () =
   run
     [
@@ -359,4 +377,6 @@ let () =
       ("codegen: emits CLS for clear()", codegen_emits_cls_for_clear);
       ( "codegen: draws block with expression coordinates",
         codegen_draws_block_with_expression_coordinates );
+      ( "codegen: waits until delay timer is zero",
+        codegen_waits_until_delay_timer_is_zero );
     ]

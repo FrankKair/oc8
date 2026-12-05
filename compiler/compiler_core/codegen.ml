@@ -83,6 +83,16 @@ let generate_call state name arguments =
   | "draw_block", [ x; y ] ->
       generate_saved_operands state 0 x y
       @ [ Load ("I", "block_sprite"); DrawBlock ("V0", "V1", "4") ]
+  | "wait_ticks", [ ticks ] ->
+      let loop = fresh_label state "wait_loop" in
+      generate_expression state 0 ticks
+      @ [
+          Load ("DT", "V0");
+          Label loop;
+          Load ("V0", "DT");
+          SkipEqual ("V0", "0");
+          Jump loop;
+        ]
   | _ -> invalid_arg ("Unknown procedure: " ^ name)
 
 let rec generate_statement state = function

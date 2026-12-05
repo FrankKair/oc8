@@ -46,6 +46,11 @@ let rec check_statement names = function
       names
   | Ast.Call ("draw_block", _) ->
       raise (Error "draw_block expects two arguments")
+  | Ast.Call ("wait_ticks", [ ticks ]) ->
+      check_expression names ticks;
+      names
+  | Ast.Call ("wait_ticks", _) ->
+      raise (Error "wait_ticks expects one argument")
   | Ast.Call (name, _) -> raise (Error ("Unknown procedure: " ^ name))
   | Ast.If (condition, then_body, else_body) ->
       check_condition names condition;
