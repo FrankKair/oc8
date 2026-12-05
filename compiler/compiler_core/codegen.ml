@@ -6,6 +6,7 @@ type instruction =
   | Subtract of string * string
   | SkipEqual of string * string
   | SkipNotEqual of string * string
+  | SkipKeyDown of string
   | Jump of string
   | Label of string
   | Storage of string * string
@@ -19,6 +20,7 @@ let instruction_to_string = function
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
   | Subtract (register, value) -> Printf.sprintf "SUB %s, %s" register value
   | SkipEqual (register, value) -> Printf.sprintf "SE %s, %s" register value
+  | SkipKeyDown register -> Printf.sprintf "SKP %s" register
   | SkipNotEqual (register, value) -> Printf.sprintf "SNE %s, %s" register value
   | Jump target -> Printf.sprintf "JP %s" target
   | Label name -> name ^ ":"
@@ -71,6 +73,9 @@ let generate_condition state = function
       @ [ SkipNotEqual ("V0", string_of_int value) ]
   | Ast.NotEquals (left, right) ->
       generate_saved_operands state 0 left right @ [ SkipNotEqual ("V0", "V1") ]
+  | Ast.Predicate ("key_down", [ key ]) ->
+      generate_expression state 0 key @ [ SkipKeyDown "V0" ]
+  | Ast.Predicate (name, _) -> invalid_arg ("Invalid predicate: " ^ name)
 
 let generate_call state name arguments =
   match (name, arguments) with

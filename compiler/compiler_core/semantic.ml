@@ -23,6 +23,10 @@ let check_condition names = function
   | Ast.NotEquals (left, right) ->
       check_expression names left;
       check_expression names right
+  | Ast.Predicate ("key_down", [ key ]) -> check_expression names key
+  | Ast.Predicate ("key_down", _) ->
+      raise (Error "key_down expects one argument")
+  | Ast.Predicate (name, _) -> raise (Error ("Unknown predicate: " ^ name))
 
 let rec check_statement names = function
   | Ast.Let (name, init) ->

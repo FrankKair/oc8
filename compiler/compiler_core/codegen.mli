@@ -6,6 +6,7 @@ type instruction =
   | Subtract of string * string
   | SkipEqual of string * string
   | SkipNotEqual of string * string
+  | SkipKeyDown of string
   | Jump of string
   | Label of string
   | Storage of string * string

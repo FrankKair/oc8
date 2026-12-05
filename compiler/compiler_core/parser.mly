@@ -43,6 +43,8 @@ condition:
       { Ast.Equals (x, y) }
   | x=expression NOT_EQUAL y=expression
       { Ast.NotEquals (x, y) }
+  | name=IDENTIFIER LPAREN args=separated_list(COMMA, expression) RPAREN
+      { Ast.Predicate (name, args) }
 
 expression:
   | i=INTEGER

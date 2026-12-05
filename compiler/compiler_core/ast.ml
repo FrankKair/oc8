@@ -7,6 +7,7 @@ type expression =
 type condition =
   | Equals of expression * expression
   | NotEquals of expression * expression
+  | Predicate of string * expression list
 
 type statement =
   | Let of string * expression

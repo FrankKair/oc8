@@ -64,9 +64,14 @@ let semantic_checks_draw_block_arguments () =
   expect_semantic_error (parse "draw_block(24)\n");
   expect_semantic_error (parse "draw_block(24, missing)\n")
 
+let semantic_checks_key_down_argument () =
+  expect_semantic_error (parse "if key_down() then\nend\n");
+  expect_semantic_error (parse "if key_down(missing) then\nend\n")
+
 let () =
   run
     [
+      ("semantic: checks key_down argument", semantic_checks_key_down_argument);
       ( "semantic: accepts declared variable uses",
         semantic_accepts_declared_variable_uses );
       ( "semantic: rejects duplicate declarations",

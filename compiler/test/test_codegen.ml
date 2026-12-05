@@ -316,9 +316,27 @@ let codegen_draws_block_with_expression_coordinates () =
         Codegen.Storage ("block_sprite", "240, 240, 240, 240");
       ])
 
+let codegen_skips_jump_when_key_is_held () =
+  let program = parse "if key_down(5) then\nclear()\nend\n" in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (
+    Codegen.to_assembly generated
+    = [
+        "LD V0, 5";
+        "SKP V0";
+        "JP if_end_0";
+        "CLS";
+        "if_end_0:";
+        "stop:";
+        "  JP stop";
+      ])
+
 let () =
   run
     [
+      ( "codegen: skips jump when key is held",
+        codegen_skips_jump_when_key_is_held );
       ( "codegen: initializes integer storage",
         codegen_initializes_integer_storage );
       ("codegen: assignment reuses storage", codegen_assignment_reuses_storage);
