@@ -72,12 +72,16 @@ let generate_condition state = function
   | Ast.NotEquals (left, right) ->
       generate_saved_operands state 0 left right @ [ SkipNotEqual ("V0", "V1") ]
 
-let rec generate_statement state = function
-  | Ast.Call ("clear", []) -> [ Clear ]
-  | Ast.Call ("draw_block", [ x; y ]) ->
+let generate_call state name arguments =
+  match (name, arguments) with
+  | "clear", [] -> [ Clear ]
+  | "draw_block", [ x; y ] ->
       generate_saved_operands state 0 x y
       @ [ Load ("I", "block_sprite"); DrawBlock ("V0", "V1", "4") ]
-  | Ast.Call (name, _) -> invalid_arg ("Unknown procedure: " ^ name)
+  | _ -> invalid_arg ("Unknown procedure: " ^ name)
+
+let rec generate_statement state = function
+  | Ast.Call (name, arguments) -> generate_call state name arguments
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
       let label = "var_" ^ name in
       generate_expression state 0 expression
