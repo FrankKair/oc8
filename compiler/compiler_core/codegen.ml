@@ -1,5 +1,6 @@
 type instruction =
   | Clear
+  | DrawBlock of string * string * string
   | Load of string * string
   | Add of string * string
   | Subtract of string * string
@@ -13,6 +14,7 @@ type generated_program = { code : instruction list; storage : instruction list }
 
 let instruction_to_string = function
   | Clear -> "CLS"
+  | DrawBlock (x, y, h) -> Printf.sprintf "DRW %s, %s, %s" x y h
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
   | Subtract (register, value) -> Printf.sprintf "SUB %s, %s" register value
@@ -59,15 +61,16 @@ let generate_condition = function
   | Ast.Equals (left, right) ->
       generate_saved_operands 0 left right @ [ SkipEqual ("V0", "V1") ]
   | Ast.NotEquals (left, Ast.Integer value) ->
-      generate_expression 0 left
-      @ [ SkipNotEqual ("V0", string_of_int value) ]
+      generate_expression 0 left @ [ SkipNotEqual ("V0", string_of_int value) ]
   | Ast.NotEquals (left, right) ->
-      generate_saved_operands 0 left right
-      @ [ SkipNotEqual ("V0", "V1") ]
+      generate_saved_operands 0 left right @ [ SkipNotEqual ("V0", "V1") ]
 
 let rec generate_statement fresh_label = function
-  | Ast.Call "clear" -> [ Clear ]
-  | Ast.Call name -> invalid_arg ("Unknown procedure: " ^ name)
+  | Ast.Call ("clear", []) -> [ Clear ]
+  | Ast.Call ("draw_block", [ x; y ]) ->
+      generate_saved_operands 0 x y
+      @ [ Load ("I", "block_sprite"); DrawBlock ("V0", "V1", "4") ]
+  | Ast.Call (name, _) -> invalid_arg ("Unknown procedure: " ^ name)
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
       let label = "var_" ^ name in
       generate_expression 0 expression
@@ -112,6 +115,8 @@ let rec slot_count statements =
         match statement with
         | Ast.Let (_, expression) | Ast.Assign (_, expression) ->
             temporary_slots expression
+        | Ast.Call ("draw_block", [ x; y ]) ->
+            max (temporary_slots x) (1 + temporary_slots y)
         | Ast.Call _ -> 0
         | Ast.If (condition, then_body, else_body) ->
             max
@@ -130,12 +135,19 @@ let generate program =
     incr next_label;
     label
   in
+  let code = List.concat_map (generate_statement fresh_label) program in
+  let sprites =
+    if List.exists (function DrawBlock _ -> true | _ -> false) code then
+      [ Storage ("block_sprite", "240, 240, 240, 240") ]
+    else []
+  in
   {
-    code = List.concat_map (generate_statement fresh_label) program;
+    code;
     storage =
       List.filter_map generate_storage program
       @ List.init (slot_count program) (fun depth ->
-          Storage ("temp_" ^ string_of_int depth, "0"));
+          Storage ("temp_" ^ string_of_int depth, "0"))
+      @ sprites;
   }
 
 let to_assembly program =

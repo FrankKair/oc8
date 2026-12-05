@@ -11,6 +11,6 @@ type condition =
 type statement =
   | Let of string * expression
   | Assign of string * expression
-  | Call of string
+  | Call of string * expression list
   | If of condition * statement list * statement list
   | While of condition * statement list

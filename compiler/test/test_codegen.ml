@@ -303,6 +303,19 @@ let codegen_emits_cls_for_clear () =
   assert (generated.storage = []);
   assert (Codegen.to_assembly generated = [ "CLS"; "stop:"; "  JP stop" ])
 
+let codegen_draws_block_with_expression_coordinates () =
+  let program = parse "clear()\ndraw_block(24, 13 - 1)\n" in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (List.mem "DRW V0, V1, 4" (Codegen.to_assembly generated));
+  assert (
+    generated.storage
+    = [
+        Codegen.Storage ("temp_0", "0");
+        Codegen.Storage ("temp_1", "0");
+        Codegen.Storage ("block_sprite", "240, 240, 240, 240");
+      ])
+
 let () =
   run
     [
@@ -326,4 +339,6 @@ let () =
       ( "codegen: reserves separate slots for nested subtraction",
         codegen_reserves_separate_slots_for_nested_subtraction );
       ("codegen: emits CLS for clear()", codegen_emits_cls_for_clear);
+      ( "codegen: draws block with expression coordinates",
+        codegen_draws_block_with_expression_coordinates );
     ]

@@ -60,6 +60,10 @@ let semantic_checks_else_body () =
 let semantic_rejects_unknown_procedure () =
   expect_semantic_error (parse "unknown()\n")
 
+let semantic_checks_draw_block_arguments () =
+  expect_semantic_error (parse "draw_block(24)\n");
+  expect_semantic_error (parse "draw_block(24, missing)\n")
+
 let () =
   run
     [
@@ -81,4 +85,6 @@ let () =
         semantic_keeps_program_declarations_separate );
       ("semantic: checks else body", semantic_checks_else_body);
       ("semantic: rejects unknown procedure", semantic_rejects_unknown_procedure);
+      ( "semantic: checks draw_block arguments",
+        semantic_checks_draw_block_arguments );
     ]

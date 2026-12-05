@@ -1,5 +1,6 @@
 type instruction =
   | Clear
+  | DrawBlock of string * string * string
   | Load of string * string
   | Add of string * string
   | Subtract of string * string

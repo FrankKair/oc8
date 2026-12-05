@@ -34,8 +34,15 @@ let rec check_statement names = function
       required_declared names name;
       check_expression names expression;
       names
-  | Ast.Call "clear" -> names
-  | Ast.Call name -> raise (Error ("Unknown procedure: " ^ name))
+  | Ast.Call ("clear", []) -> names
+  | Ast.Call ("clear", _) -> raise (Error "clear expects no arguments")
+  | Ast.Call ("draw_block", [ x; y ]) ->
+      check_expression names x;
+      check_expression names y;
+      names
+  | Ast.Call ("draw_block", _) ->
+      raise (Error "draw_block expects two arguments")
+  | Ast.Call (name, _) -> raise (Error ("Unknown procedure: " ^ name))
   | Ast.If (condition, then_body, else_body) ->
       check_condition names condition;
       check_body names then_body;

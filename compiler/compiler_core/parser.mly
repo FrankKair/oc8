@@ -1,4 +1,4 @@
-%token LET EQUAL PLUS MINUS LPAREN RPAREN
+%token LET EQUAL PLUS MINUS LPAREN RPAREN COMMA
 %token <string> IDENTIFIER
 %token <int> INTEGER
 %token NEWLINE EOF
@@ -22,8 +22,8 @@ statement:
       { Ast.Let (name, e) }
   | name=IDENTIFIER EQUAL e=expression
       { Ast.Assign (name, e) }
-  | name=IDENTIFIER LPAREN RPAREN
-      { Ast.Call name }
+  | name=IDENTIFIER LPAREN args=separated_list(COMMA, expression) RPAREN
+      { Ast.Call (name, args) }
   | IF c=condition THEN NEWLINE body=block otherwise=else_block END
       { Ast.If (c, body, otherwise) }
   | WHILE c=condition DO NEWLINE body=block END

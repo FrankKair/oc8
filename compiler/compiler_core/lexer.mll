@@ -21,6 +21,7 @@ rule read = parse
   | '-' { MINUS }
   | '(' { LPAREN }
   | ')' { RPAREN }
+  | ',' { COMMA }
   | "if" { IF }
   | "then" { THEN }
   | "else" { ELSE }
