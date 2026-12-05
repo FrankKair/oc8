@@ -1,4 +1,5 @@
 type instruction =
+  | Clear
   | Load of string * string
   | Add of string * string
   | Subtract of string * string

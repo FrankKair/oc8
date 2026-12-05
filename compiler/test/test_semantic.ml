@@ -57,6 +57,9 @@ let semantic_checks_else_body () =
   expect_semantic_error (parse (header ^ "missing = 9\nend\n"));
   expect_semantic_error (parse (header ^ "let local = 9\nend\n"))
 
+let semantic_rejects_unknown_procedure () =
+  expect_semantic_error (parse "unknown()\n")
+
 let () =
   run
     [
@@ -77,4 +80,5 @@ let () =
       ( "semantic: keeps program declarations separate",
         semantic_keeps_program_declarations_separate );
       ("semantic: checks else body", semantic_checks_else_body);
+      ("semantic: rejects unknown procedure", semantic_rejects_unknown_procedure);
     ]

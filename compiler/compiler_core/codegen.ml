@@ -1,4 +1,5 @@
 type instruction =
+  | Clear
   | Load of string * string
   | Add of string * string
   | Subtract of string * string
@@ -11,6 +12,7 @@ type instruction =
 type generated_program = { code : instruction list; storage : instruction list }
 
 let instruction_to_string = function
+  | Clear -> "CLS"
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
   | Subtract (register, value) -> Printf.sprintf "SUB %s, %s" register value
@@ -64,6 +66,8 @@ let generate_condition = function
       @ [ SkipNotEqual ("V0", "V1") ]
 
 let rec generate_statement fresh_label = function
+  | Ast.Call "clear" -> [ Clear ]
+  | Ast.Call name -> invalid_arg ("Unknown procedure: " ^ name)
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
       let label = "var_" ^ name in
       generate_expression 0 expression
@@ -94,8 +98,7 @@ let rec generate_statement fresh_label = function
 
 let generate_storage = function
   | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
-  | Ast.Assign _ -> None
-  | Ast.If _ | Ast.While _ -> None
+  | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.While _ -> None
 
 let condition_slots (Ast.Equals (left, right) | Ast.NotEquals (left, right)) =
   match right with
@@ -109,6 +112,7 @@ let rec slot_count statements =
         match statement with
         | Ast.Let (_, expression) | Ast.Assign (_, expression) ->
             temporary_slots expression
+        | Ast.Call _ -> 0
         | Ast.If (condition, then_body, else_body) ->
             max
               (condition_slots condition)

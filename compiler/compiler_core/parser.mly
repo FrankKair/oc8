@@ -22,6 +22,8 @@ statement:
       { Ast.Let (name, e) }
   | name=IDENTIFIER EQUAL e=expression
       { Ast.Assign (name, e) }
+  | name=IDENTIFIER LPAREN RPAREN
+      { Ast.Call name }
   | IF c=condition THEN NEWLINE body=block otherwise=else_block END
       { Ast.If (c, body, otherwise) }
   | WHILE c=condition DO NEWLINE body=block END

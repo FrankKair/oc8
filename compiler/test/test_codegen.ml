@@ -296,6 +296,13 @@ let codegen_reserves_separate_slots_for_nested_subtraction () =
   in
   assert (temporary_addresses = [ "temp_0"; "temp_1"; "temp_1"; "temp_0" ])
 
+let codegen_emits_cls_for_clear () =
+  let program = parse "clear()\n" in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (generated.storage = []);
+  assert (Codegen.to_assembly generated = [ "CLS"; "stop:"; "  JP stop" ])
+
 let () =
   run
     [
@@ -318,4 +325,5 @@ let () =
         codegen_preserves_subtraction_operand_order );
       ( "codegen: reserves separate slots for nested subtraction",
         codegen_reserves_separate_slots_for_nested_subtraction );
+      ("codegen: emits CLS for clear()", codegen_emits_cls_for_clear);
     ]

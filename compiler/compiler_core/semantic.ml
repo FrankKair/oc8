@@ -34,6 +34,8 @@ let rec check_statement names = function
       required_declared names name;
       check_expression names expression;
       names
+  | Ast.Call "clear" -> names
+  | Ast.Call name -> raise (Error ("Unknown procedure: " ^ name))
   | Ast.If (condition, then_body, else_body) ->
       check_condition names condition;
       check_body names then_body;
