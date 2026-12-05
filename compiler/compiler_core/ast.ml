@@ -3,7 +3,9 @@ type expression =
   | Variable of string
   | Add of expression * expression
 
-type condition = Equals of expression * expression
+type condition =
+  | Equals of expression * expression
+  | NotEquals of expression * expression
 
 type statement =
   | Let of string * expression

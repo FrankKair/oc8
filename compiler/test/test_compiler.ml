@@ -329,6 +329,15 @@ let codegen_rechecks_while_condition () =
         Codegen.Label "while_end_1";
       ])
 
+let codegen_emits_sne_with_literal () =
+  let program =
+    parse "let score = 0\nwhile score != 3 do\nscore = score + 1\nend\n"
+  in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (List.mem (Codegen.SkipNotEqual ("V0", "3")) generated.code);
+  assert (generated.storage = [ Codegen.Storage ("var_score", "0") ])
+
 let run_test name test =
   try test () with error -> failwith (name ^ ": " ^ Printexc.to_string error)
 
@@ -356,6 +365,7 @@ let () =
         semantic_rejects_self_reference_in_initializer );
       ( "semantic: keeps program declarations separate",
         semantic_keeps_program_declarations_separate );
+      ("semantic: checks else body", semantic_checks_else_body);
       ( "codegen: initializes integer storage",
         codegen_initializes_integer_storage );
       ("codegen: assignment reuses storage", codegen_assignment_reuses_storage);
@@ -369,6 +379,6 @@ let () =
         codegen_skips_if_body_on_unequal_literal );
       ( "codegen: compares variables and branches",
         codegen_compares_variables_and_branches );
-      ("semantic: checks else body", semantic_checks_else_body);
       ("codegen: rechecks while condition", codegen_rechecks_while_condition);
+      ("codegen: emits SNE with a literal", codegen_emits_sne_with_literal);
     ]

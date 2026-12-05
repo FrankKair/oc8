@@ -25,6 +25,7 @@ rule read = parse
   | "else" { ELSE }
   | "end" { END }
   | "==" { EQUAL_EQUAL }
+  | "!=" { NOT_EQUAL }
   | "while" { WHILE }
   | "do" { DO }
   | digit+ as text { integer text }

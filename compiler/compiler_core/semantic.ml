@@ -17,6 +17,9 @@ let check_condition names = function
   | Ast.Equals (left, right) ->
       check_expression names left;
       check_expression names right
+  | Ast.NotEquals (left, right) ->
+      check_expression names left;
+      check_expression names right
 
 let rec check_statement names = function
   | Ast.Let (name, init) ->

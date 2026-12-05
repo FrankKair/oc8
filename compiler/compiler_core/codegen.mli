@@ -2,6 +2,7 @@ type instruction =
   | Load of string * string
   | Add of string * string
   | SkipEqual of string * string
+  | SkipNotEqual of string * string
   | Jump of string
   | Label of string
   | Storage of string * string

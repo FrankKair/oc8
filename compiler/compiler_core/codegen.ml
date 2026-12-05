@@ -2,6 +2,7 @@ type instruction =
   | Load of string * string
   | Add of string * string
   | SkipEqual of string * string
+  | SkipNotEqual of string * string
   | Jump of string
   | Label of string
   | Storage of string * string
@@ -12,6 +13,7 @@ let instruction_to_string = function
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
   | SkipEqual (register, value) -> Printf.sprintf "SE %s, %s" register value
+  | SkipNotEqual (register, value) -> Printf.sprintf "SNE %s, %s" register value
   | Jump target -> Printf.sprintf "JP %s" target
   | Label name -> name ^ ":"
   | Storage (name, value) -> Printf.sprintf "%s:\n    .byte %s" name value
@@ -48,6 +50,12 @@ let generate_condition = function
       generate_expression 0 left @ [ SkipEqual ("V0", string_of_int value) ]
   | Ast.Equals (left, right) ->
       generate_saved_operands 0 left right @ [ SkipEqual ("V0", "V1") ]
+  | Ast.NotEquals (left, Ast.Integer value) ->
+      generate_expression 0 left
+      @ [ SkipNotEqual ("V0", string_of_int value) ]
+  | Ast.NotEquals (left, right) ->
+      generate_saved_operands 0 left right
+      @ [ SkipNotEqual ("V0", "V1") ]
 
 let rec generate_statement fresh_label = function
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
@@ -83,7 +91,7 @@ let generate_storage = function
   | Ast.Assign _ -> None
   | Ast.If _ | Ast.While _ -> None
 
-let condition_slots (Ast.Equals (left, right)) =
+let condition_slots (Ast.Equals (left, right) | Ast.NotEquals (left, right)) =
   match right with
   | Ast.Integer _ -> temporary_slots left
   | _ -> max (temporary_slots left) (1 + temporary_slots right)

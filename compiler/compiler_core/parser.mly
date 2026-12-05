@@ -2,7 +2,7 @@
 %token <string> IDENTIFIER
 %token <int> INTEGER
 %token NEWLINE EOF
-%token IF THEN ELSE END EQUAL_EQUAL
+%token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
 %token WHILE DO
 
 %left PLUS
@@ -39,6 +39,8 @@ block:
 condition:
   | x=expression EQUAL_EQUAL y=expression
       { Ast.Equals (x, y) }
+  | x=expression NOT_EQUAL y=expression
+      { Ast.NotEquals (x, y) }
 
 expression:
   | i=INTEGER
