@@ -1,6 +1,7 @@
 type instruction =
   | Load of string * string
   | Add of string * string
+  | Subtract of string * string
   | SkipEqual of string * string
   | SkipNotEqual of string * string
   | Jump of string
@@ -12,6 +13,7 @@ type generated_program = { code : instruction list; storage : instruction list }
 let instruction_to_string = function
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
+  | Subtract (register, value) -> Printf.sprintf "SUB %s, %s" register value
   | SkipEqual (register, value) -> Printf.sprintf "SE %s, %s" register value
   | SkipNotEqual (register, value) -> Printf.sprintf "SNE %s, %s" register value
   | Jump target -> Printf.sprintf "JP %s" target
@@ -22,6 +24,8 @@ let rec temporary_slots = function
   | Ast.Integer _ | Ast.Variable _ -> 0
   | Ast.Add (left, (Ast.Integer _ | Ast.Variable _)) -> temporary_slots left
   | Ast.Add (left, right) ->
+      max (temporary_slots left) (1 + temporary_slots right)
+  | Ast.Subtract (left, right) ->
       max (temporary_slots left) (1 + temporary_slots right)
 
 let rec generate_expression depth = function
@@ -36,6 +40,8 @@ let rec generate_expression depth = function
       @ [ Add ("V0", "V1") ]
   | Ast.Add (left, right) ->
       generate_saved_operands depth left right @ [ Add ("V0", "V1") ]
+  | Ast.Subtract (left, right) ->
+      generate_saved_operands depth left right @ [ Subtract ("V0", "V1") ]
 
 (* Leave the left result in V0 and the right result in V1. *)
 and generate_saved_operands depth left right =

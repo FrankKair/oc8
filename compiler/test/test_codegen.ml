@@ -256,6 +256,46 @@ let codegen_emits_sne_with_literal () =
   assert (List.mem (Codegen.SkipNotEqual ("V0", "3")) generated.code);
   assert (generated.storage = [ Codegen.Storage ("var_score", "0") ])
 
+let codegen_preserves_subtraction_operand_order () =
+  let open Codegen in
+  let generated = generate (parse "let result = 7 - 2") in
+  assert (
+    generated.code
+    = [
+        Load ("V0", "7");
+        Load ("I", "temp_0");
+        Load ("[I]", "V0");
+        Load ("V0", "2");
+        Load ("V1", "V0");
+        Load ("I", "temp_0");
+        Load ("V0", "[I]");
+        Subtract ("V0", "V1");
+        Load ("I", "var_result");
+        Load ("[I]", "V0");
+      ]);
+  assert (
+    generated.storage = [ Storage ("var_result", "0"); Storage ("temp_0", "0") ])
+
+let codegen_reserves_separate_slots_for_nested_subtraction () =
+  let open Codegen in
+  let generated = generate (parse "let result = 7 - (2 - 1)") in
+  assert (
+    generated.storage
+    = [
+        Storage ("var_result", "0");
+        Storage ("temp_0", "0");
+        Storage ("temp_1", "0");
+      ]);
+  let temporary_addresses =
+    List.filter_map
+      (function
+        | Load ("I", label) when String.starts_with ~prefix:"temp_" label ->
+            Some label
+        | _ -> None)
+      generated.code
+  in
+  assert (temporary_addresses = [ "temp_0"; "temp_1"; "temp_1"; "temp_0" ])
+
 let () =
   run
     [
@@ -274,4 +314,8 @@ let () =
         codegen_compares_variables_and_branches );
       ("codegen: rechecks while condition", codegen_rechecks_while_condition);
       ("codegen: emits SNE with a literal", codegen_emits_sne_with_literal);
+      ( "codegen: preserves subtraction operand order",
+        codegen_preserves_subtraction_operand_order );
+      ( "codegen: reserves separate slots for nested subtraction",
+        codegen_reserves_separate_slots_for_nested_subtraction );
     ]

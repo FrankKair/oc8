@@ -12,6 +12,9 @@ let rec check_expression names = function
   | Ast.Add (left, right) ->
       check_expression names left;
       check_expression names right
+  | Ast.Subtract (left, right) ->
+      check_expression names left;
+      check_expression names right
 
 let check_condition names = function
   | Ast.Equals (left, right) ->

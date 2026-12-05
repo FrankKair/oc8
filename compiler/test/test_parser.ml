@@ -26,6 +26,12 @@ let parser_groups_parenthesized_addition () =
     parse "let total = a + (b + c)"
     = [ Ast.Let ("total", Ast.Add (a, Ast.Add (b, c))) ])
 
+let parser_groups_addition_and_subtraction_from_left () =
+  let open Ast in
+  assert (
+    parse "let result = 8 - 3 + 1"
+    = [ Let ("result", Add (Subtract (Integer 8, Integer 3), Integer 1)) ])
+
 let () =
   run
     [
@@ -33,4 +39,6 @@ let () =
         parser_builds_declarations_and_assignment );
       ( "parser: groups parenthesized addition",
         parser_groups_parenthesized_addition );
+      ( "parser: groups addition and subtraction from the left",
+        parser_groups_addition_and_subtraction_from_left );
     ]

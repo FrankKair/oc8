@@ -2,6 +2,7 @@ type expression =
   | Integer of int
   | Variable of string
   | Add of expression * expression
+  | Subtract of expression * expression
 
 type condition =
   | Equals of expression * expression

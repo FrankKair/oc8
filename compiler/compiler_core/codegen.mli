@@ -1,6 +1,7 @@
 type instruction =
   | Load of string * string
   | Add of string * string
+  | Subtract of string * string
   | SkipEqual of string * string
   | SkipNotEqual of string * string
   | Jump of string

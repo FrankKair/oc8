@@ -18,6 +18,7 @@ rule read = parse
   | "let" { LET }
   | '=' { EQUAL }
   | '+' { PLUS }
+  | '-' { MINUS }
   | '(' { LPAREN }
   | ')' { RPAREN }
   | "if" { IF }

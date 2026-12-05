@@ -1,11 +1,11 @@
-%token LET EQUAL PLUS LPAREN RPAREN
+%token LET EQUAL PLUS MINUS LPAREN RPAREN
 %token <string> IDENTIFIER
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
 %token WHILE DO
 
-%left PLUS
+%left PLUS MINUS
 
 %start <Ast.statement list> program
 
@@ -51,3 +51,5 @@ expression:
       { e }
   | x=expression PLUS y=expression
       { Ast.Add (x, y) }
+  | x=expression MINUS y=expression
+      { Ast.Subtract (x, y) }
