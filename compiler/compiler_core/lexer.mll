@@ -1,6 +1,12 @@
 {
 open Parser
 
+exception Error of string
+
+let integer text =
+  match int_of_string_opt text with
+  | Some value -> INTEGER value
+  | None -> raise (Error (Printf.sprintf "Integer is too large: %s" text))
 }
 
 let digit = ['0'-'9']
@@ -21,6 +27,9 @@ rule read = parse
   | "==" { EQUAL_EQUAL }
   | "while" { WHILE }
   | "do" { DO }
-  | digit+ as text { INTEGER (int_of_string text) }
+  | digit+ as text { integer text }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }
+  | _ as character {
+      raise (Error (Printf.sprintf "Unexpected character: %C" character))
+    }
