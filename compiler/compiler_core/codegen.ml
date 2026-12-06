@@ -152,6 +152,14 @@ let generate program =
   }
 
 let to_assembly program =
-  List.map instruction_to_string program.code
-  @ [ "stop:"; "  JP stop" ]
-  @ List.map instruction_to_string program.storage
+  let format instruction =
+    let text = instruction_to_string instruction in
+    match instruction with
+    | Label _ | Storage _ -> [ ""; text ]
+    | _ -> [ "    " ^ text ]
+  in
+  let lines =
+    List.concat_map format
+      (program.code @ [ Label "stop"; Jump "stop" ] @ program.storage)
+  in
+  match lines with "" :: rest -> rest | _ -> lines

@@ -202,28 +202,32 @@ let codegen_compares_variables_and_branches () =
   assert (
     Codegen.to_assembly generated
     = [
-        "LD I, var_score";
-        "LD V0, [I]";
-        "LD I, temp_0";
-        "LD [I], V0";
-        "LD I, var_bonus";
-        "LD V0, [I]";
-        "LD V1, V0";
-        "LD I, temp_0";
-        "LD V0, [I]";
-        "SE V0, V1";
-        "JP if_end_1";
-        "LD V0, 11";
-        "LD I, var_score";
-        "LD [I], V0";
-        "JP if_end_0";
+        "    LD I, var_score";
+        "    LD V0, [I]";
+        "    LD I, temp_0";
+        "    LD [I], V0";
+        "    LD I, var_bonus";
+        "    LD V0, [I]";
+        "    LD V1, V0";
+        "    LD I, temp_0";
+        "    LD V0, [I]";
+        "    SE V0, V1";
+        "    JP if_end_1";
+        "    LD V0, 11";
+        "    LD I, var_score";
+        "    LD [I], V0";
+        "    JP if_end_0";
+        "";
         "if_end_1:";
-        "LD V0, 9";
-        "LD I, var_score";
-        "LD [I], V0";
+        "    LD V0, 9";
+        "    LD I, var_score";
+        "    LD [I], V0";
+        "";
         "if_end_0:";
+        "";
         "stop:";
-        "  JP stop";
+        "    JP stop";
+        "";
         "temp_0:\n    .byte 0";
       ])
 
@@ -301,13 +305,14 @@ let codegen_emits_cls_for_clear () =
   Semantic.check program;
   let generated = Codegen.generate program in
   assert (generated.storage = []);
-  assert (Codegen.to_assembly generated = [ "CLS"; "stop:"; "  JP stop" ])
+  assert (
+    Codegen.to_assembly generated = [ "    CLS"; ""; "stop:"; "    JP stop" ])
 
 let codegen_draws_block_with_expression_coordinates () =
   let program = parse "clear()\ndraw_block(24, 13 - 1)\n" in
   Semantic.check program;
   let generated = Codegen.generate program in
-  assert (List.mem "DRW V0, V1, 4" (Codegen.to_assembly generated));
+  assert (List.mem "    DRW V0, V1, 4" (Codegen.to_assembly generated));
   assert (
     generated.storage
     = [
@@ -323,13 +328,15 @@ let codegen_skips_jump_when_key_is_held () =
   assert (
     Codegen.to_assembly generated
     = [
-        "LD V0, 5";
-        "SKP V0";
-        "JP if_end_0";
-        "CLS";
+        "    LD V0, 5";
+        "    SKP V0";
+        "    JP if_end_0";
+        "    CLS";
+        "";
         "if_end_0:";
+        "";
         "stop:";
-        "  JP stop";
+        "    JP stop";
       ])
 
 let codegen_waits_until_delay_timer_is_zero () =
@@ -339,15 +346,17 @@ let codegen_waits_until_delay_timer_is_zero () =
   assert (
     Codegen.to_assembly generated
     = [
-        "LD V0, 7";
-        "ADD V0, 1";
-        "LD DT, V0";
+        "    LD V0, 7";
+        "    ADD V0, 1";
+        "    LD DT, V0";
+        "";
         "wait_loop_0:";
-        "LD V0, DT";
-        "SE V0, 0";
-        "JP wait_loop_0";
+        "    LD V0, DT";
+        "    SE V0, 0";
+        "    JP wait_loop_0";
+        "";
         "stop:";
-        "  JP stop";
+        "    JP stop";
       ])
 
 let codegen_jumps_back_to_loop_start () =
@@ -356,7 +365,14 @@ let codegen_jumps_back_to_loop_start () =
   let generated = Codegen.generate program in
   assert (
     Codegen.to_assembly generated
-    = [ "loop_start_0:"; "CLS"; "JP loop_start_0"; "stop:"; "  JP stop" ])
+    = [
+        "loop_start_0:";
+        "    CLS";
+        "    JP loop_start_0";
+        "";
+        "stop:";
+        "    JP stop";
+      ])
 
 let () =
   run
