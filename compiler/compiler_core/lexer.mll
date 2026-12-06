@@ -31,6 +31,7 @@ rule read = parse
   | "loop" { LOOP }
   | "while" { WHILE }
   | "do" { DO }
+  | "break" { BREAK }
   | digit+ as text { integer text }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

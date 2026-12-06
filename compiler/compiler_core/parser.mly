@@ -3,7 +3,7 @@
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
-%token LOOP WHILE DO
+%token LOOP WHILE DO BREAK
 
 %left PLUS MINUS
 
@@ -30,6 +30,7 @@ statement:
       { Ast.While (c, body) }
   | LOOP NEWLINE body=block END
       { Ast.Loop body }
+  | BREAK { Ast.Break }
 
 else_block:
   | { [] }

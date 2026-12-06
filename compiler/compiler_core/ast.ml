@@ -16,3 +16,4 @@ type statement =
   | If of condition * statement list * statement list
   | Loop of statement list
   | While of condition * statement list
+  | Break

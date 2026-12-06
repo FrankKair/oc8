@@ -28,7 +28,7 @@ let check_condition names = function
       raise (Error "key_down expects one argument")
   | Ast.Predicate (name, _) -> raise (Error ("Unknown predicate: " ^ name))
 
-let rec check_statement names = function
+let rec check_statement in_loop names = function
   | Ast.Let (name, init) ->
       if Names.mem name names then
         raise (Error ("Variable already exists: " ^ name));
@@ -54,23 +54,27 @@ let rec check_statement names = function
   | Ast.Call (name, _) -> raise (Error ("Unknown procedure: " ^ name))
   | Ast.If (condition, then_body, else_body) ->
       check_condition names condition;
-      check_body names then_body;
-      check_body names else_body;
+      check_body in_loop names then_body;
+      check_body in_loop names else_body;
       names
   | Ast.While (condition, body) ->
       check_condition names condition;
-      check_body names body;
+      check_body true names body;
       names
   | Ast.Loop body ->
-      check_body names body;
+      check_body true names body;
+      names
+  | Ast.Break ->
+      if not in_loop then raise (Error "break is only allowed inside a loop");
       names
 
-and check_body names body =
+and check_body in_loop names body =
   List.iter
     (function
       | Ast.Let _ ->
           raise (Error "Declarations inside blocks are not supported")
-      | statement -> ignore (check_statement names statement))
+      | statement -> ignore (check_statement in_loop names statement))
     body
 
-let check program = ignore (List.fold_left check_statement Names.empty program)
+let check program =
+  ignore (List.fold_left (check_statement false) Names.empty program)

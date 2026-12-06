@@ -370,8 +370,31 @@ let codegen_jumps_back_to_loop_start () =
         "    CLS";
         "    JP loop_start_0";
         "";
+        "loop_end_1:";
+        "";
         "stop:";
         "    JP stop";
+      ])
+
+let codegen_break_targets_innermost_loop () =
+  let program =
+    parse "loop\nwhile 1 == 1 do\nbreak\nend\nbreak\nend\nclear()\n"
+  in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  let jump_targets =
+    List.filter_map
+      (function Codegen.Jump label -> Some label | _ -> None)
+      generated.code
+  in
+  assert (
+    jump_targets
+    = [
+        "while_end_3";
+        "while_end_3";
+        "while_start_2";
+        "loop_end_1";
+        "loop_start_0";
       ])
 
 let () =
@@ -394,6 +417,8 @@ let () =
         codegen_compares_variables_and_branches );
       ("codegen: rechecks while condition", codegen_rechecks_while_condition);
       ("codegen: jumps back to loop start", codegen_jumps_back_to_loop_start);
+      ( "codegen: break targets innermost loop",
+        codegen_break_targets_innermost_loop );
       ("codegen: emits SNE with a literal", codegen_emits_sne_with_literal);
       ( "codegen: preserves subtraction operand order",
         codegen_preserves_subtraction_operand_order );

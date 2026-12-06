@@ -95,7 +95,11 @@ let generate_call state name arguments =
         ]
   | _ -> invalid_arg ("Unknown procedure: " ^ name)
 
-let rec generate_statement state = function
+let rec generate_statement state loop_exit = function
+  | Ast.Break -> (
+      match loop_exit with
+      | Some label -> [ Jump label ]
+      | None -> invalid_arg "break is only allowed inside a loop")
   | Ast.Call (name, arguments) -> generate_call state name arguments
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
       let label = "var_" ^ name in
@@ -103,7 +107,9 @@ let rec generate_statement state = function
       @ [ Load ("I", label); Load ("[I]", "V0") ]
   | Ast.If (condition, then_body, else_body) -> (
       let end_label = fresh_label state "if_end" in
-      let generate_body = List.concat_map (generate_statement state) in
+      let generate_body =
+        List.concat_map (generate_statement state loop_exit)
+      in
       let condition_code = generate_condition state condition in
       match else_body with
       | [] ->
@@ -118,25 +124,28 @@ let rec generate_statement state = function
           @ else_code @ [ Label end_label ])
   | Ast.Loop body ->
       let loop_label = fresh_label state "loop_start" in
+      let end_label = fresh_label state "loop_end" in
       [ Label loop_label ]
-      @ List.concat_map (generate_statement state) body
-      @ [ Jump loop_label ]
+      @ List.concat_map (generate_statement state (Some end_label)) body
+      @ [ Jump loop_label; Label end_label ]
   | Ast.While (condition, body) ->
       let start_label = fresh_label state "while_start" in
       let end_label = fresh_label state "while_end" in
       [ Label start_label ]
       @ generate_condition state condition
       @ [ Jump end_label ]
-      @ List.concat_map (generate_statement state) body
+      @ List.concat_map (generate_statement state (Some end_label)) body
       @ [ Jump start_label; Label end_label ]
 
 let generate_storage = function
   | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
-  | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ -> None
+  | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ | Ast.Break
+    ->
+      None
 
 let generate program =
   let state = { next_label = 0; temporary_slot_count = 0 } in
-  let code = List.concat_map (generate_statement state) program in
+  let code = List.concat_map (generate_statement state None) program in
   let sprites =
     if List.exists (function DrawBlock _ -> true | _ -> false) code then
       [ Storage ("block_sprite", "240, 240, 240, 240") ]

@@ -72,9 +72,16 @@ let semantic_checks_wait_ticks_argument () =
   expect_semantic_error (parse "wait_ticks()\n");
   expect_semantic_error (parse "wait_ticks(missing)\n")
 
+let semantic_checks_break_context () =
+  Semantic.check (parse "loop\nif 1 == 1 then\nbreak\nend\nend\n");
+  expect_semantic_error (parse "break\n");
+  expect_semantic_error (parse "if 1 == 1 then\nbreak\nend\n");
+  expect_semantic_error (parse "loop\nbreak\nend\nbreak\n")
+
 let () =
   run
     [
+      ("semantic: checks break context", semantic_checks_break_context);
       ( "semantic: checks wait_ticks argument",
         semantic_checks_wait_ticks_argument );
       ("semantic: checks key_down argument", semantic_checks_key_down_argument);
