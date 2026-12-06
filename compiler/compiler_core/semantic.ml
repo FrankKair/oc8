@@ -61,6 +61,9 @@ let rec check_statement names = function
       check_condition names condition;
       check_body names body;
       names
+  | Ast.Loop body ->
+      check_body names body;
+      names
 
 and check_body names body =
   List.iter

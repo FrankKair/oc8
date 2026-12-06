@@ -13,6 +13,11 @@ type instruction =
 
 type generated_program = { code : instruction list; storage : instruction list }
 
+type generation_state = {
+  mutable next_label : int;
+  mutable temporary_slot_count : int;
+}
+
 let instruction_to_string = function
   | Clear -> "CLS"
   | DrawBlock (x, y, h) -> Printf.sprintf "DRW %s, %s, %s" x y h
@@ -25,11 +30,6 @@ let instruction_to_string = function
   | Jump target -> Printf.sprintf "JP %s" target
   | Label name -> name ^ ":"
   | Storage (name, value) -> Printf.sprintf "%s:\n    .byte %s" name value
-
-type generation_state = {
-  mutable next_label : int;
-  mutable temporary_slot_count : int;
-}
 
 let fresh_label state prefix =
   let label = prefix ^ "_" ^ string_of_int state.next_label in
@@ -116,6 +116,11 @@ let rec generate_statement state = function
           condition_code @ [ Jump else_label ] @ then_code
           @ [ Jump end_label; Label else_label ]
           @ else_code @ [ Label end_label ])
+  | Ast.Loop body ->
+      let loop_label = fresh_label state "loop_start" in
+      [ Label loop_label ]
+      @ List.concat_map (generate_statement state) body
+      @ [ Jump loop_label ]
   | Ast.While (condition, body) ->
       let start_label = fresh_label state "while_start" in
       let end_label = fresh_label state "while_end" in
@@ -127,7 +132,7 @@ let rec generate_statement state = function
 
 let generate_storage = function
   | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
-  | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.While _ -> None
+  | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ -> None
 
 let generate program =
   let state = { next_label = 0; temporary_slot_count = 0 } in

@@ -3,7 +3,7 @@
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
-%token WHILE DO
+%token LOOP WHILE DO
 
 %left PLUS MINUS
 
@@ -28,6 +28,8 @@ statement:
       { Ast.If (c, body, otherwise) }
   | WHILE c=condition DO NEWLINE body=block END
       { Ast.While (c, body) }
+  | LOOP NEWLINE body=block END
+      { Ast.Loop body }
 
 else_block:
   | { [] }

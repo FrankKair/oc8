@@ -28,6 +28,7 @@ rule read = parse
   | "end" { END }
   | "==" { EQUAL_EQUAL }
   | "!=" { NOT_EQUAL }
+  | "loop" { LOOP }
   | "while" { WHILE }
   | "do" { DO }
   | digit+ as text { integer text }

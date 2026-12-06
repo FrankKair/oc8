@@ -1,4 +1,15 @@
-let score = 10
-if score == 10 then
-  score = 11
+let x = 24
+
+loop
+  if key_down(7) then
+    x = x - 1
+  end
+
+  if key_down(9) then
+    x = x + 1
+  end
+
+  clear()
+  draw_block(x, 12)
+  wait_ticks(8)
 end

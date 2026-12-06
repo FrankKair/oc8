@@ -350,6 +350,14 @@ let codegen_waits_until_delay_timer_is_zero () =
         "  JP stop";
       ])
 
+let codegen_jumps_back_to_loop_start () =
+  let program = parse "loop\nclear()\nend\n" in
+  Semantic.check program;
+  let generated = Codegen.generate program in
+  assert (
+    Codegen.to_assembly generated
+    = [ "loop_start_0:"; "CLS"; "JP loop_start_0"; "stop:"; "  JP stop" ])
+
 let () =
   run
     [
@@ -369,6 +377,7 @@ let () =
       ( "codegen: compares variables and branches",
         codegen_compares_variables_and_branches );
       ("codegen: rechecks while condition", codegen_rechecks_while_condition);
+      ("codegen: jumps back to loop start", codegen_jumps_back_to_loop_start);
       ("codegen: emits SNE with a literal", codegen_emits_sne_with_literal);
       ( "codegen: preserves subtraction operand order",
         codegen_preserves_subtraction_operand_order );
