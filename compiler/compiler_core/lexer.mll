@@ -32,6 +32,7 @@ rule read = parse
   | "while" { WHILE }
   | "do" { DO }
   | "break" { BREAK }
+  | "function" { FUNCTION }
   | digit+ as text { integer text }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

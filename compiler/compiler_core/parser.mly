@@ -3,7 +3,7 @@
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
-%token LOOP WHILE DO BREAK
+%token LOOP WHILE DO BREAK FUNCTION
 
 %left PLUS MINUS
 
@@ -31,6 +31,8 @@ statement:
   | LOOP NEWLINE body=block END
       { Ast.Loop body }
   | BREAK { Ast.Break }
+  | FUNCTION name=IDENTIFIER LPAREN RPAREN NEWLINE body=block END
+      { Ast.Function (name, body) }
 
 else_block:
   | { [] }

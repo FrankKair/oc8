@@ -11,6 +11,7 @@ let codegen_initializes_integer_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
@@ -30,6 +31,7 @@ let codegen_assignment_reuses_storage () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
@@ -56,6 +58,7 @@ let codegen_initializes_from_variable_storage () =
             Codegen.Load ("I", "var_copy");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage =
           [
             Codegen.Storage ("var_score", "0");
@@ -83,6 +86,7 @@ let codegen_adds_integer_to_variable () =
             Codegen.Load ("I", "var_score");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage = [ Codegen.Storage ("var_score", "0") ];
       })
 
@@ -112,6 +116,7 @@ let codegen_adds_two_variables () =
             Codegen.Load ("I", "var_total");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage =
           [
             Codegen.Storage ("var_score", "0");
@@ -166,6 +171,7 @@ let codegen_preserves_left_operand () =
             Codegen.Load ("I", "var_total");
             Codegen.Load ("[I]", "V0");
           ];
+        procedures = [];
         storage =
           [
             Codegen.Storage ("var_a", "0");
@@ -397,9 +403,28 @@ let codegen_break_targets_innermost_loop () =
         "loop_start_0";
       ])
 
+let codegen_calls_procedures_after_main () =
+  let program = parse "function wipe()\nclear()\nend\nwipe()\nwipe()\n" in
+  Semantic.check program;
+  assert (
+    Codegen.to_assembly (Codegen.generate program)
+    = [
+        "    CALL fn_wipe";
+        "    CALL fn_wipe";
+        "";
+        "stop:";
+        "    JP stop";
+        "";
+        "fn_wipe:";
+        "    CLS";
+        "    RET";
+      ])
+
 let () =
   run
     [
+      ( "codegen: calls procedures after main",
+        codegen_calls_procedures_after_main );
       ( "codegen: skips jump when key is held",
         codegen_skips_jump_when_key_is_held );
       ( "codegen: initializes integer storage",

@@ -78,9 +78,22 @@ let semantic_checks_break_context () =
   expect_semantic_error (parse "if 1 == 1 then\nbreak\nend\n");
   expect_semantic_error (parse "loop\nbreak\nend\nbreak\n")
 
+let semantic_checks_procedure_definitions () =
+  let definition = "function update()\nclear()\nend\n" in
+  Semantic.check (parse (definition ^ "update()\n"));
+  expect_semantic_error (parse ("update()\n" ^ definition));
+  expect_semantic_error (parse (definition ^ "update(1)\n"));
+  expect_semantic_error (parse (definition ^ definition));
+  expect_semantic_error (parse "function clear()\nend\n");
+  expect_semantic_error (parse "function update()\nupdate()\nend\n");
+  expect_semantic_error (parse ("loop\n" ^ definition ^ "end\n"));
+  expect_semantic_error (parse (definition ^ "let value = update\n"))
+
 let () =
   run
     [
+      ( "semantic: checks procedure definitions",
+        semantic_checks_procedure_definitions );
       ("semantic: checks break context", semantic_checks_break_context);
       ( "semantic: checks wait_ticks argument",
         semantic_checks_wait_ticks_argument );

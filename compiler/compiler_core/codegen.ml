@@ -8,10 +8,16 @@ type instruction =
   | SkipNotEqual of string * string
   | SkipKeyDown of string
   | Jump of string
+  | Call of string
+  | Return
   | Label of string
   | Storage of string * string
 
-type generated_program = { code : instruction list; storage : instruction list }
+type generated_program = {
+  code : instruction list;
+  procedures : instruction list;
+  storage : instruction list;
+}
 
 type generation_state = {
   mutable next_label : int;
@@ -28,6 +34,8 @@ let instruction_to_string = function
   | SkipKeyDown register -> Printf.sprintf "SKP %s" register
   | SkipNotEqual (register, value) -> Printf.sprintf "SNE %s, %s" register value
   | Jump target -> Printf.sprintf "JP %s" target
+  | Call target -> Printf.sprintf "CALL %s" target
+  | Return -> "RET"
   | Label name -> name ^ ":"
   | Storage (name, value) -> Printf.sprintf "%s:\n    .byte %s" name value
 
@@ -37,6 +45,7 @@ let fresh_label state prefix =
   label
 
 let temporary_label depth = "temp_" ^ string_of_int depth
+let procedure_label name = "fn_" ^ name
 
 let rec generate_expression state depth = function
   | Ast.Integer num -> [ Load ("V0", string_of_int num) ]
@@ -93,7 +102,10 @@ let generate_call state name arguments =
           SkipEqual ("V0", "0");
           Jump loop;
         ]
-  | _ -> invalid_arg ("Unknown procedure: " ^ name)
+  | ("clear" | "draw_block" | "wait_ticks"), _ ->
+      invalid_arg ("Invalid arguments for procedure: " ^ name)
+  | name, [] -> [ Call (procedure_label name) ]
+  | _ -> invalid_arg ("Invalid arguments for procedure: " ^ name)
 
 let rec generate_statement state loop_exit = function
   | Ast.Break -> (
@@ -136,23 +148,41 @@ let rec generate_statement state loop_exit = function
       @ [ Jump end_label ]
       @ List.concat_map (generate_statement state (Some end_label)) body
       @ [ Jump start_label; Label end_label ]
+  | Ast.Function _ ->
+      invalid_arg "Procedure definitions must be at the top level"
 
 let generate_storage = function
   | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
   | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ | Ast.Break
-    ->
+  | Ast.Function _ ->
       None
 
 let generate program =
   let state = { next_label = 0; temporary_slot_count = 0 } in
-  let code = List.concat_map (generate_statement state None) program in
+  let code, procedures =
+    List.partition_map
+      (function
+        | Ast.Function (name, body) ->
+            Either.Right
+              ([ Label (procedure_label name) ]
+              @ List.concat_map (generate_statement state None) body
+              @ [ Return ])
+        | statement -> Either.Left (generate_statement state None statement))
+      program
+  in
+  let code = List.concat code in
+  let procedures = List.concat procedures in
   let sprites =
-    if List.exists (function DrawBlock _ -> true | _ -> false) code then
+    let draws_block =
+      List.exists (function DrawBlock _ -> true | _ -> false)
+    in
+    if draws_block code || draws_block procedures then
       [ Storage ("block_sprite", "240, 240, 240, 240") ]
     else []
   in
   {
     code;
+    procedures;
     storage =
       List.filter_map generate_storage program
       @ List.init state.temporary_slot_count (fun depth ->
@@ -169,6 +199,8 @@ let to_assembly program =
   in
   let lines =
     List.concat_map format
-      (program.code @ [ Label "stop"; Jump "stop" ] @ program.storage)
+      (program.code
+      @ [ Label "stop"; Jump "stop" ]
+      @ program.procedures @ program.storage)
   in
   match lines with "" :: rest -> rest | _ -> lines

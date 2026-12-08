@@ -17,3 +17,4 @@ type statement =
   | Loop of statement list
   | While of condition * statement list
   | Break
+  | Function of string * statement list
