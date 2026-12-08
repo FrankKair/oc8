@@ -31,8 +31,9 @@ statement:
   | LOOP NEWLINE body=block END
       { Ast.Loop body }
   | BREAK { Ast.Break }
-  | FUNCTION name=IDENTIFIER LPAREN RPAREN NEWLINE body=block END
-      { Ast.Function (name, body) }
+  | FUNCTION name=IDENTIFIER LPAREN params=separated_list(COMMA, IDENTIFIER)
+      RPAREN NEWLINE body=block END
+      { Ast.Function (name, params, body) }
 
 else_block:
   | { [] }

@@ -1,4 +1,5 @@
 module Names = Set.Make (String)
+module Procedures = Map.Make (String)
 
 exception Error of string
 
@@ -35,10 +36,17 @@ let check_call ~procedures variables name arguments =
   | "draw_block", _ -> raise (Error "draw_block expects two arguments")
   | "wait_ticks", [ ticks ] -> check_expression variables ticks
   | "wait_ticks", _ -> raise (Error "wait_ticks expects one argument")
-  | name, [] when Names.mem name procedures -> ()
-  | name, _ when Names.mem name procedures ->
-      raise (Error (name ^ " expects no arguments"))
-  | name, _ -> raise (Error ("Unknown procedure: " ^ name))
+  | name, arguments -> (
+      match Procedures.find_opt name procedures with
+      | None -> raise (Error ("Unknown procedure: " ^ name))
+      | Some arity ->
+          let actual = List.length arguments in
+          if actual <> arity then
+            raise
+              (Error
+                 (Printf.sprintf "%s expects %d argument(s), got %d" name arity
+                    actual));
+          List.iter (check_expression variables) arguments)
 
 let rec check_statement ~procedures ~in_loop variables = function
   | Ast.Let (name, init) ->
@@ -82,15 +90,26 @@ and check_body ~procedures ~in_loop variables body =
 
 let check program =
   let check_top_level (variables, procedures) = function
-    | Ast.Function (name, body) ->
+    | Ast.Function (name, parameters, body) ->
         if List.mem name [ "clear"; "draw_block"; "wait_ticks"; "key_down" ]
         then raise (Error ("Procedure name is reserved: " ^ name));
-        if Names.mem name procedures then
+        if Procedures.mem name procedures then
           raise (Error ("Procedure already exists: " ^ name));
-        check_body ~procedures ~in_loop:false variables body;
-        (variables, Names.add name procedures)
+        let parameter_names =
+          List.fold_left
+            (fun seen parameter ->
+              if Names.mem parameter seen then
+                raise (Error ("Duplicate parameter: " ^ parameter));
+              Names.add parameter seen)
+            Names.empty parameters
+        in
+        check_body ~procedures ~in_loop:false
+          (Names.union variables parameter_names)
+          body;
+        (variables, Procedures.add name (List.length parameters) procedures)
     | statement ->
         ( check_statement ~procedures ~in_loop:false variables statement,
           procedures )
   in
-  ignore (List.fold_left check_top_level (Names.empty, Names.empty) program)
+  ignore
+    (List.fold_left check_top_level (Names.empty, Procedures.empty) program)

@@ -1,6 +1,6 @@
 let x = 24
 
-loop
+function update()
   if key_down(7) then
     x = x - 1
   end
@@ -12,4 +12,8 @@ loop
   clear()
   draw_block(x, 12)
   wait_ticks(8)
+end
+
+loop
+  update()
 end

@@ -420,9 +420,35 @@ let codegen_calls_procedures_after_main () =
         "    RET";
       ])
 
+let codegen_stores_arguments_before_call () =
+  let open Codegen in
+  let program =
+    parse "function show(x, y)\ndraw_block(x, y)\nend\nshow(2 + 3, 12)\n"
+  in
+  Semantic.check program;
+  let generated = generate program in
+  assert (
+    generated.code
+    = [
+        Load ("V0", "2");
+        Add ("V0", "3");
+        Load ("I", "param_show_0");
+        Load ("[I]", "V0");
+        Load ("V0", "12");
+        Load ("I", "param_show_1");
+        Load ("[I]", "V0");
+        Call "fn_show";
+      ]);
+  assert (List.mem (Load ("I", "param_show_0")) generated.procedures);
+  assert (List.mem (Load ("I", "param_show_1")) generated.procedures);
+  assert (List.mem (Storage ("param_show_0", "0")) generated.storage);
+  assert (List.mem (Storage ("param_show_1", "0")) generated.storage)
+
 let () =
   run
     [
+      ( "codegen: stores arguments before CALL",
+        codegen_stores_arguments_before_call );
       ( "codegen: calls procedures after main",
         codegen_calls_procedures_after_main );
       ( "codegen: skips jump when key is held",

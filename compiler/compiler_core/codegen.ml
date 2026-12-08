@@ -24,6 +24,11 @@ type generation_state = {
   mutable temporary_slot_count : int;
 }
 
+type generation_context = {
+  state : generation_state;
+  variable_label : string -> string;
+}
+
 let instruction_to_string = function
   | Clear -> "CLS"
   | DrawBlock (x, y, h) -> Printf.sprintf "DRW %s, %s, %s" x y h
@@ -46,55 +51,61 @@ let fresh_label state prefix =
 
 let temporary_label depth = "temp_" ^ string_of_int depth
 let procedure_label name = "fn_" ^ name
+let global_label name = "var_" ^ name
+let parameter_label name index = "param_" ^ name ^ "_" ^ string_of_int index
 
-let rec generate_expression state depth = function
+let rec generate_expression context depth = function
   | Ast.Integer num -> [ Load ("V0", string_of_int num) ]
-  | Ast.Variable name -> [ Load ("I", "var_" ^ name); Load ("V0", "[I]") ]
+  | Ast.Variable name ->
+      [ Load ("I", context.variable_label name); Load ("V0", "[I]") ]
   | Ast.Add (left, Ast.Integer num) ->
-      generate_expression state depth left @ [ Add ("V0", string_of_int num) ]
+      generate_expression context depth left @ [ Add ("V0", string_of_int num) ]
   | Ast.Add (left, Ast.Variable name) ->
-      generate_expression state depth left
+      generate_expression context depth left
       @ [ Load ("V1", "V0") ]
-      @ generate_expression state depth (Ast.Variable name)
+      @ generate_expression context depth (Ast.Variable name)
       @ [ Add ("V0", "V1") ]
   | Ast.Add (left, right) ->
-      generate_saved_operands state depth left right @ [ Add ("V0", "V1") ]
+      generate_saved_operands context depth left right @ [ Add ("V0", "V1") ]
   | Ast.Subtract (left, right) ->
-      generate_saved_operands state depth left right @ [ Subtract ("V0", "V1") ]
+      generate_saved_operands context depth left right
+      @ [ Subtract ("V0", "V1") ]
 
 (* Leave the left result in V0 and the right result in V1. *)
-and generate_saved_operands state depth left right =
+and generate_saved_operands context depth left right =
+  let state = context.state in
   state.temporary_slot_count <- max state.temporary_slot_count (depth + 1);
   let slot = temporary_label depth in
-  generate_expression state depth left
+  generate_expression context depth left
   @ [ Load ("I", slot); Load ("[I]", "V0") ]
-  @ generate_expression state (depth + 1) right
+  @ generate_expression context (depth + 1) right
   @ [ Load ("V1", "V0"); Load ("I", slot); Load ("V0", "[I]") ]
 
-let generate_condition state = function
+let generate_condition context = function
   | Ast.Equals (left, Ast.Integer value) ->
-      generate_expression state 0 left
+      generate_expression context 0 left
       @ [ SkipEqual ("V0", string_of_int value) ]
   | Ast.Equals (left, right) ->
-      generate_saved_operands state 0 left right @ [ SkipEqual ("V0", "V1") ]
+      generate_saved_operands context 0 left right @ [ SkipEqual ("V0", "V1") ]
   | Ast.NotEquals (left, Ast.Integer value) ->
-      generate_expression state 0 left
+      generate_expression context 0 left
       @ [ SkipNotEqual ("V0", string_of_int value) ]
   | Ast.NotEquals (left, right) ->
-      generate_saved_operands state 0 left right @ [ SkipNotEqual ("V0", "V1") ]
+      generate_saved_operands context 0 left right
+      @ [ SkipNotEqual ("V0", "V1") ]
   | Ast.Predicate ("key_down", [ key ]) ->
-      generate_expression state 0 key @ [ SkipKeyDown "V0" ]
+      generate_expression context 0 key @ [ SkipKeyDown "V0" ]
   | Ast.Predicate (name, _) -> invalid_arg ("Invalid predicate: " ^ name)
 
-let generate_call state name arguments =
+let generate_call context name arguments =
   match (name, arguments) with
   | "clear", [] -> [ Clear ]
   | "draw_block", [ x; y ] ->
-      generate_saved_operands state 0 x y
+      generate_saved_operands context 0 x y
       @ [ Load ("I", "block_sprite"); DrawBlock ("V0", "V1", "4") ]
   | "wait_ticks", [ ticks ] ->
-      let loop = fresh_label state "wait_loop" in
-      generate_expression state 0 ticks
+      let loop = fresh_label context.state "wait_loop" in
+      generate_expression context 0 ticks
       @ [
           Load ("DT", "V0");
           Label loop;
@@ -104,70 +115,94 @@ let generate_call state name arguments =
         ]
   | ("clear" | "draw_block" | "wait_ticks"), _ ->
       invalid_arg ("Invalid arguments for procedure: " ^ name)
-  | name, [] -> [ Call (procedure_label name) ]
-  | _ -> invalid_arg ("Invalid arguments for procedure: " ^ name)
+  | name, arguments ->
+      let stores =
+        List.mapi
+          (fun index argument ->
+            generate_expression context 0 argument
+            @ [ Load ("I", parameter_label name index); Load ("[I]", "V0") ])
+          arguments
+      in
+      List.concat stores @ [ Call (procedure_label name) ]
 
-let rec generate_statement state loop_exit = function
+let rec generate_statement context loop_exit = function
   | Ast.Break -> (
       match loop_exit with
       | Some label -> [ Jump label ]
       | None -> invalid_arg "break is only allowed inside a loop")
-  | Ast.Call (name, arguments) -> generate_call state name arguments
+  | Ast.Call (name, arguments) -> generate_call context name arguments
   | Ast.Assign (name, expression) | Ast.Let (name, expression) ->
-      let label = "var_" ^ name in
-      generate_expression state 0 expression
+      let label = context.variable_label name in
+      generate_expression context 0 expression
       @ [ Load ("I", label); Load ("[I]", "V0") ]
   | Ast.If (condition, then_body, else_body) -> (
-      let end_label = fresh_label state "if_end" in
+      let end_label = fresh_label context.state "if_end" in
       let generate_body =
-        List.concat_map (generate_statement state loop_exit)
+        List.concat_map (generate_statement context loop_exit)
       in
-      let condition_code = generate_condition state condition in
+      let condition_code = generate_condition context condition in
       match else_body with
       | [] ->
           condition_code @ [ Jump end_label ] @ generate_body then_body
           @ [ Label end_label ]
       | _ ->
-          let else_label = fresh_label state "if_end" in
+          let else_label = fresh_label context.state "if_end" in
           let then_code = generate_body then_body in
           let else_code = generate_body else_body in
           condition_code @ [ Jump else_label ] @ then_code
           @ [ Jump end_label; Label else_label ]
           @ else_code @ [ Label end_label ])
   | Ast.Loop body ->
-      let loop_label = fresh_label state "loop_start" in
-      let end_label = fresh_label state "loop_end" in
+      let loop_label = fresh_label context.state "loop_start" in
+      let end_label = fresh_label context.state "loop_end" in
       [ Label loop_label ]
-      @ List.concat_map (generate_statement state (Some end_label)) body
+      @ List.concat_map (generate_statement context (Some end_label)) body
       @ [ Jump loop_label; Label end_label ]
   | Ast.While (condition, body) ->
-      let start_label = fresh_label state "while_start" in
-      let end_label = fresh_label state "while_end" in
+      let start_label = fresh_label context.state "while_start" in
+      let end_label = fresh_label context.state "while_end" in
       [ Label start_label ]
-      @ generate_condition state condition
+      @ generate_condition context condition
       @ [ Jump end_label ]
-      @ List.concat_map (generate_statement state (Some end_label)) body
+      @ List.concat_map (generate_statement context (Some end_label)) body
       @ [ Jump start_label; Label end_label ]
   | Ast.Function _ ->
       invalid_arg "Procedure definitions must be at the top level"
 
 let generate_storage = function
-  | Ast.Let (name, _) -> Some (Storage ("var_" ^ name, "0"))
+  | Ast.Let (name, _) -> [ Storage (global_label name, "0") ]
+  | Ast.Function (name, parameters, _) ->
+      List.mapi
+        (fun index _ -> Storage (parameter_label name index, "0"))
+        parameters
   | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ | Ast.Break
-  | Ast.Function _ ->
-      None
+    ->
+      []
 
 let generate program =
   let state = { next_label = 0; temporary_slot_count = 0 } in
+  let global_context = { state; variable_label = global_label } in
   let code, procedures =
     List.partition_map
       (function
-        | Ast.Function (name, body) ->
+        | Ast.Function (name, parameters, body) ->
+            let bindings =
+              List.mapi
+                (fun index parameter -> (parameter, parameter_label name index))
+                parameters
+            in
+            let variable_label name =
+              match List.assoc_opt name bindings with
+              | Some label -> label
+              | None -> global_label name
+            in
+            let context = { state; variable_label } in
             Either.Right
               ([ Label (procedure_label name) ]
-              @ List.concat_map (generate_statement state None) body
+              @ List.concat_map (generate_statement context None) body
               @ [ Return ])
-        | statement -> Either.Left (generate_statement state None statement))
+        | statement ->
+            Either.Left (generate_statement global_context None statement))
       program
   in
   let code = List.concat code in
@@ -184,7 +219,7 @@ let generate program =
     code;
     procedures;
     storage =
-      List.filter_map generate_storage program
+      List.concat_map generate_storage program
       @ List.init state.temporary_slot_count (fun depth ->
           Storage (temporary_label depth, "0"))
       @ sprites;

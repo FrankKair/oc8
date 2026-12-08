@@ -89,9 +89,20 @@ let semantic_checks_procedure_definitions () =
   expect_semantic_error (parse ("loop\n" ^ definition ^ "end\n"));
   expect_semantic_error (parse (definition ^ "let value = update\n"))
 
+let semantic_checks_procedure_parameters () =
+  let definition = "function set_score(amount)\nscore = amount\nend\n" in
+  let program = "let score = 0\n" ^ definition in
+  Semantic.check (parse (program ^ "set_score(2 + 3)\n"));
+  expect_semantic_error (parse (program ^ "set_score()\n"));
+  expect_semantic_error (parse (program ^ "set_score(missing)\n"));
+  expect_semantic_error (parse (program ^ "score = amount\n"));
+  expect_semantic_error (parse "function duplicate(x, x)\nend\n")
+
 let () =
   run
     [
+      ( "semantic: checks procedure parameters",
+        semantic_checks_procedure_parameters );
       ( "semantic: checks procedure definitions",
         semantic_checks_procedure_definitions );
       ("semantic: checks break context", semantic_checks_break_context);
