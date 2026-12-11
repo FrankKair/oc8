@@ -1,18 +1,37 @@
-module Names = Set.Make (String)
+module Variables = Map.Make (String)
 module Procedures = Map.Make (String)
+
+type binding = Scalar | Array of int
 
 exception Error of string
 
-let required_declared variables name =
-  if not (Names.mem name variables) then
-    raise (Error ("Variable does not exist: " ^ name))
+let find_binding variables name =
+  match Variables.find_opt name variables with
+  | Some binding -> binding
+  | None -> raise (Error ("Variable does not exist: " ^ name))
+
+let require_scalar variables name =
+  match find_binding variables name with
+  | Scalar -> ()
+  | Array _ -> raise (Error ("Array requires an index: " ^ name))
+
+let check_array_index variables name index =
+  match find_binding variables name with
+  | Scalar -> raise (Error ("Cannot index scalar variable: " ^ name))
+  | Array size ->
+      if index < 0 || index >= size then
+        raise
+          (Error
+             (Printf.sprintf "Index %d out of bounds for array %s of size %d"
+                index name size))
 
 let rec check_expression variables = function
   | Ast.Integer _ -> ()
-  | Ast.Variable name -> required_declared variables name
+  | Ast.Variable name -> require_scalar variables name
   | Ast.Add (left, right) | Ast.Subtract (left, right) ->
       check_expression variables left;
       check_expression variables right
+  | Ast.ArrayRead (name, index) -> check_array_index variables name index
 
 let check_condition variables = function
   | Ast.Equals (left, right) ->
@@ -50,12 +69,20 @@ let check_call ~procedures variables name arguments =
 
 let rec check_statement ~procedures ~in_loop variables = function
   | Ast.Let (name, init) ->
-      if Names.mem name variables then
+      if Variables.mem name variables then
         raise (Error ("Variable already exists: " ^ name));
       check_expression variables init;
-      Names.add name variables
+      Variables.add name Scalar variables
+  | Ast.LetArray (name, size) ->
+      if Variables.mem name variables then
+        raise (Error ("Variable already exists: " ^ name));
+      if size > 256 || size < 1 then
+        raise
+          (Error
+             (Printf.sprintf "Array %s has size %d, expected 1 to 256" name size));
+      Variables.add name (Array size) variables
   | Ast.Assign (name, expression) ->
-      required_declared variables name;
+      require_scalar variables name;
       check_expression variables expression;
       variables
   | Ast.Call (name, arguments) ->
@@ -78,11 +105,15 @@ let rec check_statement ~procedures ~in_loop variables = function
       variables
   | Ast.Function _ ->
       raise (Error "Procedure definitions must be at the top level")
+  | Ast.ArrayWrite (name, index, expr) ->
+      check_array_index variables name index;
+      check_expression variables expr;
+      variables
 
 and check_body ~procedures ~in_loop variables body =
   List.iter
     (function
-      | Ast.Let _ ->
+      | Ast.Let _ | Ast.LetArray _ ->
           raise (Error "Declarations inside blocks are not supported")
       | statement ->
           ignore (check_statement ~procedures ~in_loop variables statement))
@@ -95,21 +126,24 @@ let check program =
         then raise (Error ("Procedure name is reserved: " ^ name));
         if Procedures.mem name procedures then
           raise (Error ("Procedure already exists: " ^ name));
-        let parameter_names =
+        let parameter_bindings =
           List.fold_left
             (fun seen parameter ->
-              if Names.mem parameter seen then
+              if Variables.mem parameter seen then
                 raise (Error ("Duplicate parameter: " ^ parameter));
-              Names.add parameter seen)
-            Names.empty parameters
+              Variables.add parameter Scalar seen)
+            Variables.empty parameters
         in
-        check_body ~procedures ~in_loop:false
-          (Names.union variables parameter_names)
-          body;
+        let body_variables =
+          Variables.union
+            (fun _ _ parameter -> Some parameter)
+            variables parameter_bindings
+        in
+        check_body ~procedures ~in_loop:false body_variables body;
         (variables, Procedures.add name (List.length parameters) procedures)
     | statement ->
         ( check_statement ~procedures ~in_loop:false variables statement,
           procedures )
   in
   ignore
-    (List.fold_left check_top_level (Names.empty, Procedures.empty) program)
+    (List.fold_left check_top_level (Variables.empty, Procedures.empty) program)

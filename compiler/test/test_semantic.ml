@@ -98,9 +98,33 @@ let semantic_checks_procedure_parameters () =
   expect_semantic_error (parse (program ^ "score = amount\n"));
   expect_semantic_error (parse "function duplicate(x, x)\nend\n")
 
+let semantic_checks_array_sizes_and_indices () =
+  let header = "let body = array(8)\n" in
+  Semantic.check (parse (header ^ "body[7] = body[0]\n"));
+  Semantic.check (parse "let body = array(256)\nbody[255] = 1\n");
+  expect_semantic_error (parse "let body = array(0)\n");
+  expect_semantic_error (parse "let body = array(257)\n");
+  expect_semantic_error (parse (header ^ "let copy = body[8]\n"));
+  expect_semantic_error (parse (header ^ "body[8] = 1\n"))
+
+let semantic_checks_scalar_and_array_uses () =
+  let header = "let body = array(8)\nlet score = 0\n" in
+  expect_semantic_error (parse (header ^ "let copy = body\n"));
+  expect_semantic_error (parse (header ^ "body = 1\n"));
+  expect_semantic_error (parse (header ^ "let copy = score[0]\n"));
+  expect_semantic_error (parse (header ^ "score[0] = 1\n"));
+  Semantic.check
+    (parse (header ^ "function update(body)\nbody = 1\nend\nupdate(0)\n"));
+  expect_semantic_error
+    (parse (header ^ "function update(body)\nbody[0] = 1\nend\n"))
+
 let () =
   run
     [
+      ( "semantic: checks array sizes and indices",
+        semantic_checks_array_sizes_and_indices );
+      ( "semantic: checks scalar and array uses",
+        semantic_checks_scalar_and_array_uses );
       ( "semantic: checks procedure parameters",
         semantic_checks_procedure_parameters );
       ( "semantic: checks procedure definitions",

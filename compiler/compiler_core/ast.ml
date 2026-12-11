@@ -3,6 +3,7 @@ type expression =
   | Variable of string
   | Add of expression * expression
   | Subtract of expression * expression
+  | ArrayRead of string * int
 
 type condition =
   | Equals of expression * expression
@@ -18,3 +19,5 @@ type statement =
   | While of condition * statement list
   | Break
   | Function of string * string list * statement list
+  | LetArray of string * int
+  | ArrayWrite of string * int * expression

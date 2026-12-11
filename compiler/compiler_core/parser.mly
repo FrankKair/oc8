@@ -1,9 +1,10 @@
-%token LET EQUAL PLUS MINUS LPAREN RPAREN COMMA
+%token LET EQUAL PLUS MINUS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token <string> IDENTIFIER
 %token <int> INTEGER
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
 %token LOOP WHILE DO BREAK FUNCTION
+%token ARRAY
 
 %left PLUS MINUS
 
@@ -34,6 +35,10 @@ statement:
   | FUNCTION name=IDENTIFIER LPAREN params=separated_list(COMMA, IDENTIFIER)
       RPAREN NEWLINE body=block END
       { Ast.Function (name, params, body) }
+  | LET name=IDENTIFIER EQUAL ARRAY LPAREN size=INTEGER RPAREN
+      { Ast.LetArray (name, size) }
+  | name=IDENTIFIER LBRACKET index=INTEGER RBRACKET EQUAL e=expression
+      { Ast.ArrayWrite (name, index, e) }
 
 else_block:
   | { [] }
@@ -63,3 +68,5 @@ expression:
       { Ast.Add (x, y) }
   | x=expression MINUS y=expression
       { Ast.Subtract (x, y) }
+  | name=IDENTIFIER LBRACKET index=INTEGER RBRACKET
+      { Ast.ArrayRead (name, index) }

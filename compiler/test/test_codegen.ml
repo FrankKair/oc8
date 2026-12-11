@@ -444,9 +444,29 @@ let codegen_stores_arguments_before_call () =
   assert (List.mem (Storage ("param_show_0", "0")) generated.storage);
   assert (List.mem (Storage ("param_show_1", "0")) generated.storage)
 
+let codegen_copies_array_element () =
+  let open Codegen in
+  let program = parse "let body = array(3)\nbody[2] = body[1]\n" in
+  Semantic.check program;
+  let generated = generate program in
+  assert (generated.storage = [ Storage ("array_body", "0, 0, 0") ]);
+  assert (
+    generated.code
+    = [
+        Load ("I", "array_body");
+        Load ("V1", "1");
+        Add ("I", "V1");
+        Load ("V0", "[I]");
+        Load ("I", "array_body");
+        Load ("V1", "2");
+        Add ("I", "V1");
+        Load ("[I]", "V0");
+      ])
+
 let () =
   run
     [
+      ("codegen: copies an array element", codegen_copies_array_element);
       ( "codegen: stores arguments before CALL",
         codegen_stores_arguments_before_call );
       ( "codegen: calls procedures after main",

@@ -21,6 +21,8 @@ rule read = parse
   | '-' { MINUS }
   | '(' { LPAREN }
   | ')' { RPAREN }
+  | '[' { LBRACKET }
+  | ']' { RBRACKET }
   | ',' { COMMA }
   | "if" { IF }
   | "then" { THEN }
@@ -33,6 +35,7 @@ rule read = parse
   | "do" { DO }
   | "break" { BREAK }
   | "function" { FUNCTION }
+  | "array" { ARRAY }
   | digit+ as text { integer text }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

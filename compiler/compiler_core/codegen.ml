@@ -52,7 +52,16 @@ let fresh_label state prefix =
 let temporary_label depth = "temp_" ^ string_of_int depth
 let procedure_label name = "fn_" ^ name
 let global_label name = "var_" ^ name
+let array_label name = "array_" ^ name
 let parameter_label name index = "param_" ^ name ^ "_" ^ string_of_int index
+
+(* Point I at the element, preserving the value in V0. *)
+let generate_array_address name index =
+  [
+    Load ("I", array_label name);
+    Load ("V1", string_of_int index);
+    Add ("I", "V1");
+  ]
 
 let rec generate_expression context depth = function
   | Ast.Integer num -> [ Load ("V0", string_of_int num) ]
@@ -70,6 +79,8 @@ let rec generate_expression context depth = function
   | Ast.Subtract (left, right) ->
       generate_saved_operands context depth left right
       @ [ Subtract ("V0", "V1") ]
+  | Ast.ArrayRead (name, index) ->
+      generate_array_address name index @ [ Load ("V0", "[I]") ]
 
 (* Leave the left result in V0 and the right result in V1. *)
 and generate_saved_operands context depth left right =
@@ -168,6 +179,11 @@ let rec generate_statement context loop_exit = function
       @ [ Jump start_label; Label end_label ]
   | Ast.Function _ ->
       invalid_arg "Procedure definitions must be at the top level"
+  | Ast.LetArray _ -> []
+  | Ast.ArrayWrite (name, index, expression) ->
+      generate_expression context 0 expression
+      @ generate_array_address name index
+      @ [ Load ("[I]", "V0") ]
 
 let generate_storage = function
   | Ast.Let (name, _) -> [ Storage (global_label name, "0") ]
@@ -175,8 +191,11 @@ let generate_storage = function
       List.mapi
         (fun index _ -> Storage (parameter_label name index, "0"))
         parameters
+  | Ast.LetArray (name, size) ->
+      let bytes = List.init size (fun _ -> "0") in
+      [ Storage (array_label name, String.concat ", " bytes) ]
   | Ast.Assign _ | Ast.Call _ | Ast.If _ | Ast.Loop _ | Ast.While _ | Ast.Break
-    ->
+  | Ast.ArrayWrite _ ->
       []
 
 let generate program =
