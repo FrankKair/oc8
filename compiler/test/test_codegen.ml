@@ -495,9 +495,25 @@ let codegen_preserves_dynamic_index_across_value_expression () =
       ()
   | _ -> failwith "Expected to reload the saved index before storing the value"
 
+let codegen_emits_random_and_bitwise_instructions () =
+  let program =
+    parse "let mask = 127\nlet cell = ((random(mask) & 15) << 2) | random(3)\n"
+  in
+  Semantic.check program;
+  let assembly = Codegen.generate program |> Codegen.to_assembly in
+  assert (List.mem "    RND V0, 3" assembly);
+  assert (List.mem "    RND V1, 255" assembly);
+  assert (List.mem "    AND V0, V1" assembly);
+  assert (List.mem "    OR V0, V1" assembly);
+  assert (
+    List.filter (( = ) "    SHL V0, V0") assembly
+    = [ "    SHL V0, V0"; "    SHL V0, V0" ])
+
 let () =
   run
     [
+      ( "codegen: emits random and bitwise instructions",
+        codegen_emits_random_and_bitwise_instructions );
       ( "codegen: preserves dynamic index across value expression",
         codegen_preserves_dynamic_index_across_value_expression );
       ("codegen: copies an array element", codegen_copies_array_element);

@@ -32,9 +32,27 @@ let parser_groups_addition_and_subtraction_from_left () =
     parse "let result = 8 - 3 + 1"
     = [ Let ("result", Add (Subtract (Integer 8, Integer 3), Integer 1)) ])
 
+let parser_respects_bitwise_precedence () =
+  let open Ast in
+  assert (
+    parse "let cell = random(127) & 15 | 1 ^ 4 >> 1 + 1"
+    = [
+        Let
+          ( "cell",
+            Bitwise
+              ( Or,
+                Bitwise (And, Random (Integer 127), Integer 15),
+                Bitwise
+                  ( Xor,
+                    Integer 1,
+                    Bitwise (ShiftRight, Integer 4, Add (Integer 1, Integer 1))
+                  ) ) );
+      ])
+
 let () =
   run
     [
+      ("parser: respects bitwise precedence", parser_respects_bitwise_precedence);
       ( "parser: builds declarations and assignment",
         parser_builds_declarations_and_assignment );
       ( "parser: groups parenthesized addition",

@@ -19,6 +19,11 @@ rule read = parse
   | '=' { EQUAL }
   | '+' { PLUS }
   | '-' { MINUS }
+  | '&' { AMPERSAND }
+  | '|' { PIPE }
+  | '^' { CARET }
+  | "<<" { SHIFT_LEFT }
+  | ">>" { SHIFT_RIGHT }
   | '(' { LPAREN }
   | ')' { RPAREN }
   | '[' { LBRACKET }
@@ -36,6 +41,7 @@ rule read = parse
   | "break" { BREAK }
   | "function" { FUNCTION }
   | "array" { ARRAY }
+  | "random" { RANDOM }
   | digit+ as text { integer text }
   | identifier as text { IDENTIFIER text }
   | eof { EOF }

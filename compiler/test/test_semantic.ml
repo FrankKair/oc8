@@ -124,9 +124,19 @@ let semantic_checks_dynamic_index_expressions () =
   expect_semantic_error (parse (header ^ "body[head + missing] = 1\n"));
   expect_semantic_error (parse (header ^ "let value = body[body]\n"))
 
+let semantic_checks_random_masks_and_shift_counts () =
+  Semantic.check
+    (parse "let mask = 127\nlet cell = random(mask)\nlet x = cell << 2\n");
+  expect_semantic_error (parse "let cell = random(256)\n");
+  expect_semantic_error (parse "let cell = random(missing)\n");
+  expect_semantic_error (parse "let x = 1 << 256\n");
+  expect_semantic_error (parse "let x = 1 >> missing\n")
+
 let () =
   run
     [
+      ( "semantic: checks random masks and shift counts",
+        semantic_checks_random_masks_and_shift_counts );
       ( "semantic: checks dynamic index expressions",
         semantic_checks_dynamic_index_expressions );
       ( "semantic: checks array sizes and indices",

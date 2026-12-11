@@ -1,8 +1,12 @@
+type bitwise_operator = And | Or | Xor | ShiftLeft | ShiftRight
+
 type expression =
   | Integer of int
   | Variable of string
   | Add of expression * expression
   | Subtract of expression * expression
+  | Bitwise of bitwise_operator * expression * expression
+  | Random of expression
   | ArrayRead of string * expression
 
 type condition =

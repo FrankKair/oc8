@@ -4,6 +4,8 @@ type instruction =
   | Load of string * string
   | Add of string * string
   | Subtract of string * string
+  | Bitwise of Ast.bitwise_operator * string * string
+  | Random of string * int
   | SkipEqual of string * string
   | SkipNotEqual of string * string
   | SkipKeyDown of string

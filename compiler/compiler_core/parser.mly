@@ -4,8 +4,13 @@
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
 %token LOOP WHILE DO BREAK FUNCTION
-%token ARRAY
+%token ARRAY RANDOM
+%token AMPERSAND PIPE CARET SHIFT_LEFT SHIFT_RIGHT
 
+%left PIPE
+%left CARET
+%left AMPERSAND
+%left SHIFT_LEFT SHIFT_RIGHT
 %left PLUS MINUS
 
 %start <Ast.statement list> program
@@ -68,5 +73,17 @@ expression:
       { Ast.Add (x, y) }
   | x=expression MINUS y=expression
       { Ast.Subtract (x, y) }
+  | x=expression AMPERSAND y=expression
+      { Ast.Bitwise (Ast.And, x, y) }
+  | x=expression PIPE y=expression
+      { Ast.Bitwise (Ast.Or, x, y) }
+  | x=expression CARET y=expression
+      { Ast.Bitwise (Ast.Xor, x, y) }
+  | x=expression SHIFT_LEFT y=expression
+      { Ast.Bitwise (Ast.ShiftLeft, x, y) }
+  | x=expression SHIFT_RIGHT y=expression
+      { Ast.Bitwise (Ast.ShiftRight, x, y) }
+  | RANDOM LPAREN mask=expression RPAREN
+      { Ast.Random mask }
   | name=IDENTIFIER LBRACKET index=expression RBRACKET
       { Ast.ArrayRead (name, index) }

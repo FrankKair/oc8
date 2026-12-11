@@ -4,6 +4,8 @@ type instruction =
   | Load of string * string
   | Add of string * string
   | Subtract of string * string
+  | Bitwise of Ast.bitwise_operator * string * string
+  | Random of string * int
   | SkipEqual of string * string
   | SkipNotEqual of string * string
   | SkipKeyDown of string
@@ -29,12 +31,22 @@ type generation_context = {
   variable_label : string -> string;
 }
 
+let bitwise_mnemonic = function
+  | Ast.And -> "AND"
+  | Ast.Or -> "OR"
+  | Ast.Xor -> "XOR"
+  | Ast.ShiftLeft -> "SHL"
+  | Ast.ShiftRight -> "SHR"
+
 let instruction_to_string = function
   | Clear -> "CLS"
   | DrawBlock (x, y, h) -> Printf.sprintf "DRW %s, %s, %s" x y h
   | Load (register, value) -> Printf.sprintf "LD %s, %s" register value
   | Add (register, value) -> Printf.sprintf "ADD %s, %s" register value
   | Subtract (register, value) -> Printf.sprintf "SUB %s, %s" register value
+  | Bitwise (operator, x, y) ->
+      Printf.sprintf "%s %s, %s" (bitwise_mnemonic operator) x y
+  | Random (register, mask) -> Printf.sprintf "RND %s, %d" register mask
   | SkipEqual (register, value) -> Printf.sprintf "SE %s, %s" register value
   | SkipKeyDown register -> Printf.sprintf "SKP %s" register
   | SkipNotEqual (register, value) -> Printf.sprintf "SNE %s, %s" register value
@@ -74,6 +86,19 @@ let rec generate_expression context depth = function
   | Ast.Subtract (left, right) ->
       generate_saved_operands context depth left right
       @ [ Subtract ("V0", "V1") ]
+  | Ast.Bitwise (((Ast.ShiftLeft | Ast.ShiftRight) as operator), value, count)
+    ->
+      generate_shift context depth operator value count
+  | Ast.Bitwise (operator, left, Ast.Integer right) ->
+      generate_expression context depth left
+      @ [ Load ("V1", string_of_int right); Bitwise (operator, "V0", "V1") ]
+  | Ast.Bitwise (operator, left, right) ->
+      generate_saved_operands context depth left right
+      @ [ Bitwise (operator, "V0", "V1") ]
+  | Ast.Random (Ast.Integer mask) -> [ Random ("V0", mask) ]
+  | Ast.Random mask ->
+      generate_expression context depth mask
+      @ [ Random ("V1", 255); Bitwise (Ast.And, "V0", "V1") ]
   | Ast.ArrayRead (name, index) ->
       generate_expression context depth index
       @ generate_array_address name "V0"
@@ -88,6 +113,32 @@ and generate_saved_operands context depth left right =
   @ [ Load ("I", slot); Load ("[I]", "V0") ]
   @ generate_expression context (depth + 1) right
   @ [ Load ("V1", "V0"); Load ("I", slot); Load ("V0", "[I]") ]
+
+and generate_shift context depth operator value count =
+  let shift_once = Bitwise (operator, "V0", "V0") in
+  match count with
+  | Ast.Integer count ->
+      let shifts =
+        if count >= 8 then [ Load ("V0", "0") ]
+        else List.init count (fun _ -> shift_once)
+      in
+      generate_expression context depth value @ shifts
+  | _ ->
+      let operands = generate_saved_operands context depth value count in
+      let start_label = fresh_label context.state "shift_loop" in
+      let end_label = fresh_label context.state "shift_end" in
+      operands
+      @ [
+          Label start_label;
+          SkipNotEqual ("V1", "0");
+          Jump end_label;
+          SkipNotEqual ("V0", "0");
+          Jump end_label;
+          shift_once;
+          Add ("V1", "255");
+          Jump start_label;
+          Label end_label;
+        ]
 
 let generate_condition context = function
   | Ast.Equals (left, Ast.Integer value) ->

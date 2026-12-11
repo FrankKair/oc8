@@ -15,10 +15,24 @@ let require_scalar variables name =
   | Scalar -> ()
   | Array _ -> raise (Error ("Array requires an index: " ^ name))
 
+let check_byte_literal description = function
+  | Ast.Integer value when value < 0 || value > 255 ->
+      raise (Error (description ^ " must be between 0 and 255"))
+  | _ -> ()
+
 let rec check_expression variables = function
   | Ast.Integer _ -> ()
   | Ast.Variable name -> require_scalar variables name
-  | Ast.Add (left, right) | Ast.Subtract (left, right) ->
+  | Ast.Random mask ->
+      check_byte_literal "Random mask" mask;
+      check_expression variables mask
+  | Ast.Bitwise ((Ast.ShiftLeft | Ast.ShiftRight), value, count) ->
+      check_byte_literal "Shift count" count;
+      check_expression variables value;
+      check_expression variables count
+  | Ast.Add (left, right)
+  | Ast.Subtract (left, right)
+  | Ast.Bitwise (_, left, right) ->
       check_expression variables left;
       check_expression variables right
   | Ast.ArrayRead (name, index) -> check_array_index variables name index
