@@ -15,16 +15,6 @@ let require_scalar variables name =
   | Scalar -> ()
   | Array _ -> raise (Error ("Array requires an index: " ^ name))
 
-let check_array_index variables name index =
-  match find_binding variables name with
-  | Scalar -> raise (Error ("Cannot index scalar variable: " ^ name))
-  | Array size ->
-      if index < 0 || index >= size then
-        raise
-          (Error
-             (Printf.sprintf "Index %d out of bounds for array %s of size %d"
-                index name size))
-
 let rec check_expression variables = function
   | Ast.Integer _ -> ()
   | Ast.Variable name -> require_scalar variables name
@@ -32,6 +22,18 @@ let rec check_expression variables = function
       check_expression variables left;
       check_expression variables right
   | Ast.ArrayRead (name, index) -> check_array_index variables name index
+
+and check_array_index variables name index =
+  match find_binding variables name with
+  | Scalar -> raise (Error ("Cannot index scalar variable: " ^ name))
+  | Array size -> (
+      match index with
+      | Ast.Integer offset when offset < 0 || offset >= size ->
+          raise
+            (Error
+               (Printf.sprintf "Index %d out of bounds for array %s of size %d"
+                  offset name size))
+      | _ -> check_expression variables index)
 
 let check_condition variables = function
   | Ast.Equals (left, right) ->

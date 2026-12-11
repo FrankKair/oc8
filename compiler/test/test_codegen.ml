@@ -453,19 +453,53 @@ let codegen_copies_array_element () =
   assert (
     generated.code
     = [
+        Load ("V0", "1");
         Load ("I", "array_body");
-        Load ("V1", "1");
-        Add ("I", "V1");
+        Add ("I", "V0");
         Load ("V0", "[I]");
-        Load ("I", "array_body");
         Load ("V1", "2");
+        Load ("I", "array_body");
         Add ("I", "V1");
         Load ("[I]", "V0");
       ])
 
+let codegen_preserves_dynamic_index_across_value_expression () =
+  let open Codegen in
+  let program =
+    parse
+      "let body = array(3)\n\
+       function copy(head)\n\
+       body[head] = body[head - 1]\n\
+       end\n"
+  in
+  Semantic.check program;
+  let generated = generate program in
+  assert (
+    generated.storage
+    = [
+        Storage ("array_body", "0, 0, 0");
+        Storage ("param_copy_0", "0");
+        Storage ("temp_0", "0");
+        Storage ("temp_1", "0");
+      ]);
+  match List.rev generated.procedures with
+  | Return
+    :: Load ("[I]", "V0")
+    :: Load ("V0", "V1")
+    :: Add ("I", "V0")
+    :: Load ("I", "array_body")
+    :: Load ("V0", "[I]")
+    :: Load ("I", "temp_0")
+    :: Load ("V1", "V0")
+    :: _ ->
+      ()
+  | _ -> failwith "Expected to reload the saved index before storing the value"
+
 let () =
   run
     [
+      ( "codegen: preserves dynamic index across value expression",
+        codegen_preserves_dynamic_index_across_value_expression );
       ("codegen: copies an array element", codegen_copies_array_element);
       ( "codegen: stores arguments before CALL",
         codegen_stores_arguments_before_call );

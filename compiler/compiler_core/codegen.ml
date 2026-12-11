@@ -55,13 +55,8 @@ let global_label name = "var_" ^ name
 let array_label name = "array_" ^ name
 let parameter_label name index = "param_" ^ name ^ "_" ^ string_of_int index
 
-(* Point I at the element, preserving the value in V0. *)
-let generate_array_address name index =
-  [
-    Load ("I", array_label name);
-    Load ("V1", string_of_int index);
-    Add ("I", "V1");
-  ]
+let generate_array_address name index_register =
+  [ Load ("I", array_label name); Add ("I", index_register) ]
 
 let rec generate_expression context depth = function
   | Ast.Integer num -> [ Load ("V0", string_of_int num) ]
@@ -80,7 +75,9 @@ let rec generate_expression context depth = function
       generate_saved_operands context depth left right
       @ [ Subtract ("V0", "V1") ]
   | Ast.ArrayRead (name, index) ->
-      generate_array_address name index @ [ Load ("V0", "[I]") ]
+      generate_expression context depth index
+      @ generate_array_address name "V0"
+      @ [ Load ("V0", "[I]") ]
 
 (* Leave the left result in V0 and the right result in V1. *)
 and generate_saved_operands context depth left right =
@@ -180,10 +177,15 @@ let rec generate_statement context loop_exit = function
   | Ast.Function _ ->
       invalid_arg "Procedure definitions must be at the top level"
   | Ast.LetArray _ -> []
-  | Ast.ArrayWrite (name, index, expression) ->
+  | Ast.ArrayWrite (name, Ast.Integer index, expression) ->
       generate_expression context 0 expression
-      @ generate_array_address name index
+      @ [ Load ("V1", string_of_int index) ]
+      @ generate_array_address name "V1"
       @ [ Load ("[I]", "V0") ]
+  | Ast.ArrayWrite (name, index, expression) ->
+      generate_saved_operands context 0 index expression
+      @ generate_array_address name "V0"
+      @ [ Load ("V0", "V1"); Load ("[I]", "V0") ]
 
 let generate_storage = function
   | Ast.Let (name, _) -> [ Storage (global_label name, "0") ]

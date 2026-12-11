@@ -118,9 +118,17 @@ let semantic_checks_scalar_and_array_uses () =
   expect_semantic_error
     (parse (header ^ "function update(body)\nbody[0] = 1\nend\n"))
 
+let semantic_checks_dynamic_index_expressions () =
+  let header = "let body = array(8)\nlet head = 2\n" in
+  Semantic.check (parse (header ^ "body[head + 1] = body[head]\n"));
+  expect_semantic_error (parse (header ^ "body[head + missing] = 1\n"));
+  expect_semantic_error (parse (header ^ "let value = body[body]\n"))
+
 let () =
   run
     [
+      ( "semantic: checks dynamic index expressions",
+        semantic_checks_dynamic_index_expressions );
       ( "semantic: checks array sizes and indices",
         semantic_checks_array_sizes_and_indices );
       ( "semantic: checks scalar and array uses",

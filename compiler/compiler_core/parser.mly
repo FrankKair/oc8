@@ -37,7 +37,7 @@ statement:
       { Ast.Function (name, params, body) }
   | LET name=IDENTIFIER EQUAL ARRAY LPAREN size=INTEGER RPAREN
       { Ast.LetArray (name, size) }
-  | name=IDENTIFIER LBRACKET index=INTEGER RBRACKET EQUAL e=expression
+  | name=IDENTIFIER LBRACKET index=expression RBRACKET EQUAL e=expression
       { Ast.ArrayWrite (name, index, e) }
 
 else_block:
@@ -68,5 +68,5 @@ expression:
       { Ast.Add (x, y) }
   | x=expression MINUS y=expression
       { Ast.Subtract (x, y) }
-  | name=IDENTIFIER LBRACKET index=INTEGER RBRACKET
+  | name=IDENTIFIER LBRACKET index=expression RBRACKET
       { Ast.ArrayRead (name, index) }
