@@ -59,6 +59,9 @@ let check_condition variables = function
   | Ast.Predicate ("key_down", [ key ]) -> check_expression variables key
   | Ast.Predicate ("key_down", _) ->
       raise (Error "key_down expects one argument")
+  | Ast.Predicate ("delay_active", []) -> ()
+  | Ast.Predicate ("delay_active", _) ->
+      raise (Error "delay_active expects no arguments")
   | Ast.Predicate (name, _) -> raise (Error ("Unknown predicate: " ^ name))
 
 let check_call ~procedures variables name arguments =
@@ -71,6 +74,8 @@ let check_call ~procedures variables name arguments =
   | "draw_block", _ -> raise (Error "draw_block expects two arguments")
   | "wait_ticks", [ ticks ] -> check_expression variables ticks
   | "wait_ticks", _ -> raise (Error "wait_ticks expects one argument")
+  | "set_delay", [ ticks ] -> check_expression variables ticks
+  | "set_delay", _ -> raise (Error "set_delay expects one argument")
   | name, arguments -> (
       match Procedures.find_opt name procedures with
       | None -> raise (Error ("Unknown procedure: " ^ name))
@@ -138,7 +143,16 @@ and check_body ~procedures ~in_loop variables body =
 let check program =
   let check_top_level (variables, procedures) = function
     | Ast.Function (name, parameters, body) ->
-        if List.mem name [ "clear"; "draw_block"; "wait_ticks"; "key_down" ]
+        if
+          List.mem name
+            [
+              "clear";
+              "draw_block";
+              "wait_ticks";
+              "key_down";
+              "set_delay";
+              "delay_active";
+            ]
         then raise (Error ("Procedure name is reserved: " ^ name));
         if Procedures.mem name procedures then
           raise (Error ("Procedure already exists: " ^ name));

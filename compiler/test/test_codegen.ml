@@ -509,9 +509,29 @@ let codegen_emits_random_and_bitwise_instructions () =
     List.filter (( = ) "    SHL V0, V0") assembly
     = [ "    SHL V0, V0"; "    SHL V0, V0" ])
 
+let codegen_polls_delay_without_restarting_it () =
+  let program = parse "set_delay(8)\nwhile delay_active() do\nclear()\nend\n" in
+  Semantic.check program;
+  let open Codegen in
+  assert (
+    (generate program).code
+    = [
+        Load ("V0", "8");
+        Load ("DT", "V0");
+        Label "while_start_0";
+        Load ("V0", "DT");
+        SkipNotEqual ("V0", "0");
+        Jump "while_end_1";
+        Clear;
+        Jump "while_start_0";
+        Label "while_end_1";
+      ])
+
 let () =
   run
     [
+      ( "codegen: polls delay without restarting it",
+        codegen_polls_delay_without_restarting_it );
       ( "codegen: emits random and bitwise instructions",
         codegen_emits_random_and_bitwise_instructions );
       ( "codegen: preserves dynamic index across value expression",

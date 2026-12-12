@@ -154,6 +154,8 @@ let generate_condition context = function
       @ [ SkipNotEqual ("V0", "V1") ]
   | Ast.Predicate ("key_down", [ key ]) ->
       generate_expression context 0 key @ [ SkipKeyDown "V0" ]
+  | Ast.Predicate ("delay_active", []) ->
+      [ Load ("V0", "DT"); SkipNotEqual ("V0", "0") ]
   | Ast.Predicate (name, _) -> invalid_arg ("Invalid predicate: " ^ name)
 
 let generate_call context name arguments =
@@ -162,6 +164,8 @@ let generate_call context name arguments =
   | "draw_block", [ x; y ] ->
       generate_saved_operands context 0 x y
       @ [ Load ("I", "block_sprite"); DrawBlock ("V0", "V1", "4") ]
+  | "set_delay", [ ticks ] ->
+      generate_expression context 0 ticks @ [ Load ("DT", "V0") ]
   | "wait_ticks", [ ticks ] ->
       let loop = fresh_label context.state "wait_loop" in
       generate_expression context 0 ticks
@@ -172,7 +176,7 @@ let generate_call context name arguments =
           SkipEqual ("V0", "0");
           Jump loop;
         ]
-  | ("clear" | "draw_block" | "wait_ticks"), _ ->
+  | ("clear" | "draw_block" | "wait_ticks" | "set_delay"), _ ->
       invalid_arg ("Invalid arguments for procedure: " ^ name)
   | name, arguments ->
       let stores =
@@ -233,6 +237,10 @@ let rec generate_statement context loop_exit = function
       @ [ Load ("V1", string_of_int index) ]
       @ generate_array_address name "V1"
       @ [ Load ("[I]", "V0") ]
+  | Ast.ArrayWrite (name, index, Ast.Integer value) ->
+      generate_expression context 0 index
+      @ generate_array_address name "V0"
+      @ [ Load ("V0", string_of_int value); Load ("[I]", "V0") ]
   | Ast.ArrayWrite (name, index, expression) ->
       generate_saved_operands context 0 index expression
       @ generate_array_address name "V0"

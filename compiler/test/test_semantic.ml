@@ -72,6 +72,11 @@ let semantic_checks_wait_ticks_argument () =
   expect_semantic_error (parse "wait_ticks()\n");
   expect_semantic_error (parse "wait_ticks(missing)\n")
 
+let semantic_checks_delay_arguments () =
+  expect_semantic_error (parse "set_delay()\n");
+  expect_semantic_error (parse "set_delay(missing)\n");
+  expect_semantic_error (parse "while delay_active(1) do\nend\n")
+
 let semantic_checks_break_context () =
   Semantic.check (parse "loop\nif 1 == 1 then\nbreak\nend\nend\n");
   expect_semantic_error (parse "break\n");
@@ -137,6 +142,7 @@ let () =
     [
       ( "semantic: checks random masks and shift counts",
         semantic_checks_random_masks_and_shift_counts );
+      ("semantic: checks delay arguments", semantic_checks_delay_arguments);
       ( "semantic: checks dynamic index expressions",
         semantic_checks_dynamic_index_expressions );
       ( "semantic: checks array sizes and indices",
