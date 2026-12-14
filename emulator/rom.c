@@ -10,8 +10,8 @@ bool load_rom(Chip8 *chip, const char *path)
         return false;
     }
     bool loaded = false;
-    size_t capacity = sizeof chip->memory - 0x200;
-    size_t bytes_read = fread(&chip->memory[0x200], 1, capacity, rom);
+    size_t capacity = sizeof chip->memory - CHIP8_PROGRAM_START;
+    size_t bytes_read = fread(&chip->memory[CHIP8_PROGRAM_START], 1, capacity, rom);
 
     // Check whether another byte exists beyond the available space.
     int extra = fgetc(rom);

@@ -29,7 +29,7 @@ static const uint8_t font[] = {
 void chip8_init(Chip8 *chip)
 {
     *chip = (Chip8){
-        .pc = 0x200,
+        .pc = CHIP8_PROGRAM_START,
     };
 
     // Keep the font below 0x200, where loading a ROM cannot overwrite it.

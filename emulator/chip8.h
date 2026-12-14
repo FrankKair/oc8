@@ -6,6 +6,8 @@
 
 constexpr int CHIP8_WIDTH = 64;
 constexpr int CHIP8_HEIGHT = 32;
+constexpr uint16_t CHIP8_PROGRAM_START = 0x200;
+constexpr int CHIP8_MEMORY_SIZE = 4096;
 
 typedef enum {
     CHIP8_KEY_WAIT_NONE,
@@ -14,7 +16,7 @@ typedef enum {
 } Chip8KeyWait;
 
 typedef struct {
-    uint8_t memory[4096];
+    uint8_t memory[CHIP8_MEMORY_SIZE];
     uint8_t v[16];
     uint16_t pc; // program counter: address to fetch next instruction
     uint16_t stack[16];
