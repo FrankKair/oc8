@@ -1,48 +1,12 @@
-type instruction =
-  | Load of int * int
-  | Add of int * int
-  | Jump of int
-  | JumpOffset of int
-  | SkipIfEqual of int * int
-  | SkipIfRegisterEqual of int * int
-  | SkipIfNotEqual of int * int
-  | SkipIfRegisterNotEqual of int * int
-  | Call of int
-  | Return
-  | Cls
-  | LoadIndex of int
-  | AddIndex of int
-  | LoadFont of int
-  | StoreBcd of int
-  | StoreRegisters of int
-  | LoadRegisters of int
-  | Random of int * int
-  | LoadRegister of int * int
-  | AddRegister of int * int
-  | SkipIfKeyPressed of int
-  | SkipIfKeyNotPressed of int
-  | WaitStoreKey of int
-  | ReadDelayTimer of int
-  | SetDelayTimer of int
-  | SetSoundTimer of int
-  | And of int * int
-  | Or of int * int
-  | Xor of int * int
-  | Sub of int * int
-  | Subn of int * int
-  | ShiftLeft of int * int
-  | ShiftRight of int * int
-  | Draw of int * int * int
-
-(* A ROM contains both encoded instructions and raw data. *)
-type item = Instruction of instruction | Bytes of int list
+type item = Instruction of Ast.resolved | Bytes of int list
 
 let check_range name maximum value =
   if value < 0 || value > maximum then
     invalid_arg
       (Printf.sprintf "%s must be between 0 and %d; got %d" name maximum value)
 
-let encode instruction =
+let encode (instruction : Ast.resolved) =
+  let open Ast in
   match instruction with
   | Load (register, value) ->
       check_range "register" 0xF register;

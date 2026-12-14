@@ -31,10 +31,8 @@ instruction:
       { Ast.AddRegister (x, y) }
   | ADD I COMMA register=REGISTER
       { Ast.AddIndex register }
-  | JP address=INTEGER
-      { Ast.Jump (Ast.Literal address) }
-  | JP name=IDENT
-      { Ast.Jump (Ast.Label name) }
+  | JP target=address
+      { Ast.Jump target }
   | JP register=REGISTER COMMA target=address
       {
         if register <> 0 then
@@ -49,18 +47,14 @@ instruction:
       { Ast.SkipIfNotEqual (register, value) }
   | SNE x=REGISTER COMMA y=REGISTER
       { Ast.SkipIfRegisterNotEqual (x, y) }
-  | CALL address=INTEGER
-      { Ast.Call (Ast.Literal address) }
-  | CALL name=IDENT
-      { Ast.Call (Ast.Label name) }
+  | CALL target=address
+      { Ast.Call target }
   | RET
       { Ast.Return }
   | CLS
       { Ast.Cls }
-  | LD I COMMA address=INTEGER
-      { Ast.LoadIndex (Ast.Literal address) }
-  | LD I COMMA name=IDENT
-      { Ast.LoadIndex (Ast.Label name) }
+  | LD I COMMA target=address
+      { Ast.LoadIndex target }
   | LD register=REGISTER COMMA K
       { Ast.WaitStoreKey register }
   | LD register=REGISTER COMMA DT
@@ -105,8 +99,5 @@ address:
   | name=IDENT { Ast.Label name }
 
 directive:
-  | DOT BYTE values=byte_values { Ast.Bytes values }
-
-byte_values:
-  | value=INTEGER { [value] }
-  | value=INTEGER COMMA rest=byte_values { value :: rest }
+  | DOT BYTE values=separated_nonempty_list(COMMA, INTEGER)
+      { Ast.Bytes values }

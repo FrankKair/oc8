@@ -1,19 +1,19 @@
 (* Source instructions may refer to addresses that are not known yet. *)
 type address = Literal of int | Label of string
 
-type instruction =
+type 'address instruction =
   | Load of int * int
   | Add of int * int
-  | Jump of address
-  | JumpOffset of address
+  | Jump of 'address
+  | JumpOffset of 'address
   | SkipIfEqual of int * int
   | SkipIfRegisterEqual of int * int
   | SkipIfNotEqual of int * int
   | SkipIfRegisterNotEqual of int * int
-  | Call of address
+  | Call of 'address
   | Return
   | Cls
-  | LoadIndex of address
+  | LoadIndex of 'address
   | AddIndex of int
   | LoadFont of int
   | StoreBcd of int
@@ -37,9 +37,11 @@ type instruction =
   | ShiftRight of int * int
   | Draw of int * int * int
 
+type unresolved = address instruction
+type resolved = int instruction
 type directive = Bytes of int list
 
 type statement =
   | Define_label of string
-  | Instruction of instruction
+  | Instruction of unresolved
   | Directive of directive
