@@ -21,7 +21,8 @@ let parse source =
 let compile input_path =
   let program = read_text_file input_path |> parse in
   Semantic.check program;
-  Codegen.generate program |> Codegen.to_assembly |> write_to_file input_path
+  Codegen.generate program |> Assembly_printer.to_assembly
+  |> write_to_file input_path
 
 let () =
   if Array.length Sys.argv <> 2 then (

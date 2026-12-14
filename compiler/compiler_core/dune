@@ -1,6 +1,6 @@
 (library
  (name compiler_core)
- (modules ast lexer parser semantic codegen))
+ (modules ast lexer parser semantic codegen assembly_printer))
 
 (ocamllex lexer)
 

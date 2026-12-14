@@ -7,12 +7,12 @@ let codegen_initializes_integer_storage () =
     = {
         code =
           [
-            Codegen.Load ("V0", "10");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 10);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage = [ Codegen.Storage ("var_score", [ 0 ]) ];
       })
 
 let codegen_assignment_reuses_storage () =
@@ -24,15 +24,15 @@ let codegen_assignment_reuses_storage () =
     = {
         code =
           [
-            Codegen.Load ("V0", "10");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("V0", "11");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 10);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadImmediate (V0, 11);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage = [ Codegen.Storage ("var_score", [ 0 ]) ];
       })
 
 (* A different initializer leaves 99 in V0, so copying score must reload it. *)
@@ -47,23 +47,23 @@ let codegen_initializes_from_variable_storage () =
     = {
         code =
           [
-            Codegen.Load ("V0", "10");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("V0", "99");
-            Codegen.Load ("I", "var_other");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Load ("I", "var_copy");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 10);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadImmediate (V0, 99);
+            Codegen.LoadIndex "var_other";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadIndex "var_score";
+            Codegen.LoadRegisters V0;
+            Codegen.LoadIndex "var_copy";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
         storage =
           [
-            Codegen.Storage ("var_score", "0");
-            Codegen.Storage ("var_other", "0");
-            Codegen.Storage ("var_copy", "0");
+            Codegen.Storage ("var_score", [ 0 ]);
+            Codegen.Storage ("var_other", [ 0 ]);
+            Codegen.Storage ("var_copy", [ 0 ]);
           ];
       })
 
@@ -77,17 +77,17 @@ let codegen_adds_integer_to_variable () =
     = {
         code =
           [
-            Codegen.Load ("V0", "10");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Add ("V0", "1");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 10);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadIndex "var_score";
+            Codegen.LoadRegisters V0;
+            Codegen.AddImmediate (V0, 1);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
-        storage = [ Codegen.Storage ("var_score", "0") ];
+        storage = [ Codegen.Storage ("var_score", [ 0 ]) ];
       })
 
 let codegen_adds_two_variables () =
@@ -101,27 +101,27 @@ let codegen_adds_two_variables () =
     = {
         code =
           [
-            Codegen.Load ("V0", "10");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("V0", "5");
-            Codegen.Load ("I", "var_bonus");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("I", "var_score");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Load ("V1", "V0");
-            Codegen.Load ("I", "var_bonus");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Add ("V0", "V1");
-            Codegen.Load ("I", "var_total");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 10);
+            Codegen.LoadIndex "var_score";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadImmediate (V0, 5);
+            Codegen.LoadIndex "var_bonus";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadIndex "var_score";
+            Codegen.LoadRegisters V0;
+            Codegen.LoadRegister (V1, V0);
+            Codegen.LoadIndex "var_bonus";
+            Codegen.LoadRegisters V0;
+            Codegen.AddRegister (V0, V1);
+            Codegen.LoadIndex "var_total";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
         storage =
           [
-            Codegen.Storage ("var_score", "0");
-            Codegen.Storage ("var_bonus", "0");
-            Codegen.Storage ("var_total", "0");
+            Codegen.Storage ("var_score", [ 0 ]);
+            Codegen.Storage ("var_bonus", [ 0 ]);
+            Codegen.Storage ("var_total", [ 0 ]);
           ];
       })
 
@@ -141,44 +141,44 @@ let codegen_preserves_left_operand () =
     = {
         code =
           [
-            Codegen.Load ("V0", "1");
-            Codegen.Load ("I", "var_a");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("V0", "2");
-            Codegen.Load ("I", "var_b");
-            Codegen.Load ("[I]", "V0");
-            Codegen.Load ("V0", "3");
-            Codegen.Load ("I", "var_c");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadImmediate (V0, 1);
+            Codegen.LoadIndex "var_a";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadImmediate (V0, 2);
+            Codegen.LoadIndex "var_b";
+            Codegen.StoreRegisters V0;
+            Codegen.LoadImmediate (V0, 3);
+            Codegen.LoadIndex "var_c";
+            Codegen.StoreRegisters V0;
             (* Read a and save it. *)
-            Codegen.Load ("I", "var_a");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Load ("I", "temp_0");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadIndex "var_a";
+            Codegen.LoadRegisters V0;
+            Codegen.LoadIndex "temp_0";
+            Codegen.StoreRegisters V0;
             (* Calculate b + c using the variable-addition branch. *)
-            Codegen.Load ("I", "var_b");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Load ("V1", "V0");
-            Codegen.Load ("I", "var_c");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Add ("V0", "V1");
+            Codegen.LoadIndex "var_b";
+            Codegen.LoadRegisters V0;
+            Codegen.LoadRegister (V1, V0);
+            Codegen.LoadIndex "var_c";
+            Codegen.LoadRegisters V0;
+            Codegen.AddRegister (V0, V1);
             (* Save the 5 in V1, reload the 1 into V0, then add. *)
-            Codegen.Load ("V1", "V0");
-            Codegen.Load ("I", "temp_0");
-            Codegen.Load ("V0", "[I]");
-            Codegen.Add ("V0", "V1");
+            Codegen.LoadRegister (V1, V0);
+            Codegen.LoadIndex "temp_0";
+            Codegen.LoadRegisters V0;
+            Codegen.AddRegister (V0, V1);
             (* Store the 6 in total. *)
-            Codegen.Load ("I", "var_total");
-            Codegen.Load ("[I]", "V0");
+            Codegen.LoadIndex "var_total";
+            Codegen.StoreRegisters V0;
           ];
         procedures = [];
         storage =
           [
-            Codegen.Storage ("var_a", "0");
-            Codegen.Storage ("var_b", "0");
-            Codegen.Storage ("var_c", "0");
-            Codegen.Storage ("var_total", "0");
-            Codegen.Storage ("temp_0", "0");
+            Codegen.Storage ("var_a", [ 0 ]);
+            Codegen.Storage ("var_b", [ 0 ]);
+            Codegen.Storage ("var_c", [ 0 ]);
+            Codegen.Storage ("var_total", [ 0 ]);
+            Codegen.Storage ("temp_0", [ 0 ]);
           ];
       })
 
@@ -189,13 +189,13 @@ let codegen_skips_if_body_on_unequal_literal () =
   assert (
     generated.code
     = [
-        Codegen.Load ("I", "var_score");
-        Codegen.Load ("V0", "[I]");
-        Codegen.SkipEqual ("V0", "10");
+        Codegen.LoadIndex "var_score";
+        Codegen.LoadRegisters V0;
+        Codegen.SkipEqual (V0, 10);
         Codegen.Jump "if_end_0";
-        Codegen.Load ("V0", "11");
-        Codegen.Load ("I", "var_score");
-        Codegen.Load ("[I]", "V0");
+        Codegen.LoadImmediate (V0, 11);
+        Codegen.LoadIndex "var_score";
+        Codegen.StoreRegisters V0;
         Codegen.Label "if_end_0";
       ])
 
@@ -204,9 +204,9 @@ let codegen_compares_variables_and_branches () =
     parse "if score == bonus then\nscore = 11\nelse\nscore = 9\nend\n"
   in
   let generated = Codegen.generate program in
-  assert (generated.storage = [ Codegen.Storage ("temp_0", "0") ]);
+  assert (generated.storage = [ Codegen.Storage ("temp_0", [ 0 ]) ]);
   assert (
-    Codegen.to_assembly generated
+    Assembly_printer.to_assembly generated
     = [
         "    LD I, var_score";
         "    LD V0, [I]";
@@ -246,13 +246,13 @@ let codegen_rechecks_while_condition () =
     generated.code
     = [
         Codegen.Label "while_start_0";
-        Codegen.Load ("I", "var_score");
-        Codegen.Load ("V0", "[I]");
-        Codegen.SkipEqual ("V0", "10");
+        Codegen.LoadIndex "var_score";
+        Codegen.LoadRegisters V0;
+        Codegen.SkipEqual (V0, 10);
         Codegen.Jump "while_end_1";
-        Codegen.Load ("V0", "11");
-        Codegen.Load ("I", "var_score");
-        Codegen.Load ("[I]", "V0");
+        Codegen.LoadImmediate (V0, 11);
+        Codegen.LoadIndex "var_score";
+        Codegen.StoreRegisters V0;
         Codegen.Jump "while_start_0";
         Codegen.Label "while_end_1";
       ])
@@ -263,8 +263,8 @@ let codegen_emits_sne_with_literal () =
   in
   Semantic.check program;
   let generated = Codegen.generate program in
-  assert (List.mem (Codegen.SkipNotEqual ("V0", "3")) generated.code);
-  assert (generated.storage = [ Codegen.Storage ("var_score", "0") ])
+  assert (List.mem (Codegen.SkipNotEqual (V0, 3)) generated.code);
+  assert (generated.storage = [ Codegen.Storage ("var_score", [ 0 ]) ])
 
 let codegen_preserves_subtraction_operand_order () =
   let open Codegen in
@@ -272,19 +272,20 @@ let codegen_preserves_subtraction_operand_order () =
   assert (
     generated.code
     = [
-        Load ("V0", "7");
-        Load ("I", "temp_0");
-        Load ("[I]", "V0");
-        Load ("V0", "2");
-        Load ("V1", "V0");
-        Load ("I", "temp_0");
-        Load ("V0", "[I]");
-        Subtract ("V0", "V1");
-        Load ("I", "var_result");
-        Load ("[I]", "V0");
+        LoadImmediate (V0, 7);
+        LoadIndex "temp_0";
+        StoreRegisters V0;
+        LoadImmediate (V0, 2);
+        LoadRegister (V1, V0);
+        LoadIndex "temp_0";
+        LoadRegisters V0;
+        Subtract (V0, V1);
+        LoadIndex "var_result";
+        StoreRegisters V0;
       ]);
   assert (
-    generated.storage = [ Storage ("var_result", "0"); Storage ("temp_0", "0") ])
+    generated.storage
+    = [ Storage ("var_result", [ 0 ]); Storage ("temp_0", [ 0 ]) ])
 
 let codegen_reserves_separate_slots_for_nested_subtraction () =
   let open Codegen in
@@ -292,14 +293,14 @@ let codegen_reserves_separate_slots_for_nested_subtraction () =
   assert (
     generated.storage
     = [
-        Storage ("var_result", "0");
-        Storage ("temp_0", "0");
-        Storage ("temp_1", "0");
+        Storage ("var_result", [ 0 ]);
+        Storage ("temp_0", [ 0 ]);
+        Storage ("temp_1", [ 0 ]);
       ]);
   let temporary_addresses =
     List.filter_map
       (function
-        | Load ("I", label) when String.starts_with ~prefix:"temp_" label ->
+        | LoadIndex label when String.starts_with ~prefix:"temp_" label ->
             Some label
         | _ -> None)
       generated.code
@@ -312,19 +313,20 @@ let codegen_emits_cls_for_clear () =
   let generated = Codegen.generate program in
   assert (generated.storage = []);
   assert (
-    Codegen.to_assembly generated = [ "    CLS"; ""; "stop:"; "    JP stop" ])
+    Assembly_printer.to_assembly generated
+    = [ "    CLS"; ""; "stop:"; "    JP stop" ])
 
 let codegen_draws_block_with_expression_coordinates () =
   let program = parse "clear()\ndraw_block(24, 13 - 1)\n" in
   Semantic.check program;
   let generated = Codegen.generate program in
-  assert (List.mem "    DRW V0, V1, 4" (Codegen.to_assembly generated));
+  assert (List.mem "    DRW V0, V1, 4" (Assembly_printer.to_assembly generated));
   assert (
     generated.storage
     = [
-        Codegen.Storage ("temp_0", "0");
-        Codegen.Storage ("temp_1", "0");
-        Codegen.Storage ("block_sprite", "240, 240, 240, 240");
+        Codegen.Storage ("temp_0", [ 0 ]);
+        Codegen.Storage ("temp_1", [ 0 ]);
+        Codegen.Storage ("block_sprite", [ 240; 240; 240; 240 ]);
       ])
 
 let codegen_skips_jump_when_key_is_held () =
@@ -332,7 +334,7 @@ let codegen_skips_jump_when_key_is_held () =
   Semantic.check program;
   let generated = Codegen.generate program in
   assert (
-    Codegen.to_assembly generated
+    Assembly_printer.to_assembly generated
     = [
         "    LD V0, 5";
         "    SKP V0";
@@ -350,7 +352,7 @@ let codegen_waits_until_delay_timer_is_zero () =
   Semantic.check program;
   let generated = Codegen.generate program in
   assert (
-    Codegen.to_assembly generated
+    Assembly_printer.to_assembly generated
     = [
         "    LD V0, 7";
         "    ADD V0, 1";
@@ -370,7 +372,7 @@ let codegen_jumps_back_to_loop_start () =
   Semantic.check program;
   let generated = Codegen.generate program in
   assert (
-    Codegen.to_assembly generated
+    Assembly_printer.to_assembly generated
     = [
         "loop_start_0:";
         "    CLS";
@@ -407,7 +409,7 @@ let codegen_calls_procedures_after_main () =
   let program = parse "function wipe()\nclear()\nend\nwipe()\nwipe()\n" in
   Semantic.check program;
   assert (
-    Codegen.to_assembly (Codegen.generate program)
+    Assembly_printer.to_assembly (Codegen.generate program)
     = [
         "    CALL fn_wipe";
         "    CALL fn_wipe";
@@ -430,37 +432,37 @@ let codegen_stores_arguments_before_call () =
   assert (
     generated.code
     = [
-        Load ("V0", "2");
-        Add ("V0", "3");
-        Load ("I", "param_show_0");
-        Load ("[I]", "V0");
-        Load ("V0", "12");
-        Load ("I", "param_show_1");
-        Load ("[I]", "V0");
+        LoadImmediate (V0, 2);
+        AddImmediate (V0, 3);
+        LoadIndex "param_show_0";
+        StoreRegisters V0;
+        LoadImmediate (V0, 12);
+        LoadIndex "param_show_1";
+        StoreRegisters V0;
         Call "fn_show";
       ]);
-  assert (List.mem (Load ("I", "param_show_0")) generated.procedures);
-  assert (List.mem (Load ("I", "param_show_1")) generated.procedures);
-  assert (List.mem (Storage ("param_show_0", "0")) generated.storage);
-  assert (List.mem (Storage ("param_show_1", "0")) generated.storage)
+  assert (List.mem (LoadIndex "param_show_0") generated.procedures);
+  assert (List.mem (LoadIndex "param_show_1") generated.procedures);
+  assert (List.mem (Storage ("param_show_0", [ 0 ])) generated.storage);
+  assert (List.mem (Storage ("param_show_1", [ 0 ])) generated.storage)
 
 let codegen_copies_array_element () =
   let open Codegen in
   let program = parse "let body = array(3)\nbody[2] = body[1]\n" in
   Semantic.check program;
   let generated = generate program in
-  assert (generated.storage = [ Storage ("array_body", "0, 0, 0") ]);
+  assert (generated.storage = [ Storage ("array_body", [ 0; 0; 0 ]) ]);
   assert (
     generated.code
     = [
-        Load ("V0", "1");
-        Load ("I", "array_body");
-        Add ("I", "V0");
-        Load ("V0", "[I]");
-        Load ("V1", "2");
-        Load ("I", "array_body");
-        Add ("I", "V1");
-        Load ("[I]", "V0");
+        LoadImmediate (V0, 1);
+        LoadIndex "array_body";
+        AddIndex V0;
+        LoadRegisters V0;
+        LoadImmediate (V1, 2);
+        LoadIndex "array_body";
+        AddIndex V1;
+        StoreRegisters V0;
       ])
 
 let codegen_preserves_dynamic_index_across_value_expression () =
@@ -477,20 +479,20 @@ let codegen_preserves_dynamic_index_across_value_expression () =
   assert (
     generated.storage
     = [
-        Storage ("array_body", "0, 0, 0");
-        Storage ("param_copy_0", "0");
-        Storage ("temp_0", "0");
-        Storage ("temp_1", "0");
+        Storage ("array_body", [ 0; 0; 0 ]);
+        Storage ("param_copy_0", [ 0 ]);
+        Storage ("temp_0", [ 0 ]);
+        Storage ("temp_1", [ 0 ]);
       ]);
   match List.rev generated.procedures with
   | Return
-    :: Load ("[I]", "V0")
-    :: Load ("V0", "V1")
-    :: Add ("I", "V0")
-    :: Load ("I", "array_body")
-    :: Load ("V0", "[I]")
-    :: Load ("I", "temp_0")
-    :: Load ("V1", "V0")
+    :: StoreRegisters V0
+    :: LoadRegister (V0, V1)
+    :: AddIndex V0
+    :: LoadIndex "array_body"
+    :: LoadRegisters V0
+    :: LoadIndex "temp_0"
+    :: LoadRegister (V1, V0)
     :: _ ->
       ()
   | _ -> failwith "Expected to reload the saved index before storing the value"
@@ -500,7 +502,7 @@ let codegen_emits_random_and_bitwise_instructions () =
     parse "let mask = 127\nlet cell = ((random(mask) & 15) << 2) | random(3)\n"
   in
   Semantic.check program;
-  let assembly = Codegen.generate program |> Codegen.to_assembly in
+  let assembly = Codegen.generate program |> Assembly_printer.to_assembly in
   assert (List.mem "    RND V0, 3" assembly);
   assert (List.mem "    RND V1, 255" assembly);
   assert (List.mem "    AND V0, V1" assembly);
@@ -516,11 +518,11 @@ let codegen_polls_delay_without_restarting_it () =
   assert (
     (generate program).code
     = [
-        Load ("V0", "8");
-        Load ("DT", "V0");
+        LoadImmediate (V0, 8);
+        SetDelayTimer V0;
         Label "while_start_0";
-        Load ("V0", "DT");
-        SkipNotEqual ("V0", "0");
+        ReadDelayTimer V0;
+        SkipNotEqual (V0, 0);
         Jump "while_end_1";
         Clear;
         Jump "while_start_0";
