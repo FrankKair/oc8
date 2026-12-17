@@ -7,23 +7,7 @@ let bitwise_mnemonic = function
   | Ast.ShiftLeft -> "SHL"
   | Ast.ShiftRight -> "SHR"
 
-let register_name = function
-  | V0 -> "V0"
-  | V1 -> "V1"
-  | V2 -> "V2"
-  | V3 -> "V3"
-  | V4 -> "V4"
-  | V5 -> "V5"
-  | V6 -> "V6"
-  | V7 -> "V7"
-  | V8 -> "V8"
-  | V9 -> "V9"
-  | VA -> "VA"
-  | VB -> "VB"
-  | VC -> "VC"
-  | VD -> "VD"
-  | VE -> "VE"
-  | VF -> "VF"
+let register_name = Chip8_isa.Register.to_string
 
 let instruction_to_string instruction =
   let registers mnemonic x y =

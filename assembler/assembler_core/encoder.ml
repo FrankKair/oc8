@@ -5,17 +5,19 @@ let check_range name maximum value =
     invalid_arg
       (Printf.sprintf "%s must be between 0 and %d; got %d" name maximum value)
 
+(* X and Y occupy bits 8..11 and 4..7 of the opcode. *)
+let x_field register = Chip8_isa.Register.to_int register lsl 8
+let y_field register = Chip8_isa.Register.to_int register lsl 4
+
 let encode (instruction : Ast.resolved) =
   let open Ast in
   match instruction with
   | Load (register, value) ->
-      check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
-      0x6000 lor (register lsl 8) lor value
+      0x6000 lor x_field register lor value
   | Add (register, value) ->
-      check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
-      0x7000 lor (register lsl 8) lor value
+      0x7000 lor x_field register lor value
   | Jump address ->
       check_range "address" 0xFFF address;
       0x1000 lor address
@@ -23,21 +25,15 @@ let encode (instruction : Ast.resolved) =
       check_range "address" 0xFFF address;
       0xB000 lor address
   | SkipIfEqual (register, value) ->
-      check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
-      0x3000 lor (register lsl 8) lor value
+      0x3000 lor x_field register lor value
   | SkipIfRegisterEqual (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x5000 lor (x lsl 8) lor (y lsl 4)
+      0x5000 lor x_field x lor y_field y
   | SkipIfNotEqual (register, value) ->
-      check_range "register" 0xF register;
       check_range "immediate value" 0xFF value;
-      0x4000 lor (register lsl 8) lor value
+      0x4000 lor x_field register lor value
   | SkipIfRegisterNotEqual (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x9000 lor (x lsl 8) lor (y lsl 4)
+      0x9000 lor x_field x lor y_field y
   | Call address ->
       check_range "address" 0xFFF address;
       0x2000 lor address
@@ -49,83 +45,51 @@ let encode (instruction : Ast.resolved) =
       check_range "address" 0xFFF address;
       0xA000 lor address
   | AddIndex register ->
-      check_range "register" 0xF register;
-      0xF01E lor (register lsl 8)
+      0xF01E lor x_field register
   | LoadFont register ->
-      check_range "register" 0xF register;
-      0xF029 lor (register lsl 8)
+      0xF029 lor x_field register
   | StoreBcd register ->
-      check_range "register" 0xF register;
-      0xF033 lor (register lsl 8)
+      0xF033 lor x_field register
   | StoreRegisters register ->
-      check_range "register" 0xF register;
-      0xF055 lor (register lsl 8)
+      0xF055 lor x_field register
   | LoadRegisters register ->
-      check_range "register" 0xF register;
-      0xF065 lor (register lsl 8)
+      0xF065 lor x_field register
   | Random (register, mask) ->
-      check_range "register" 0xF register;
       check_range "random mask" 0xFF mask;
-      0xC000 lor (register lsl 8) lor mask
+      0xC000 lor x_field register lor mask
   | LoadRegister (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4)
+      0x8000 lor x_field x lor y_field y
   | AddRegister (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8004 lor (x lsl 8) lor (y lsl 4)
+      0x8004 lor x_field x lor y_field y
   | SkipIfKeyPressed register ->
-      check_range "register" 0xF register;
-      0xE000 lor (register lsl 8) lor 0x009E
+      0xE000 lor x_field register lor 0x009E
   | SkipIfKeyNotPressed register ->
-      check_range "register" 0xF register;
-      0xE000 lor (register lsl 8) lor 0x00A1
+      0xE000 lor x_field register lor 0x00A1
   | WaitStoreKey register ->
-      check_range "register" 0xF register;
-      0xF000 lor (register lsl 8) lor 0x000A
+      0xF000 lor x_field register lor 0x000A
   | ReadDelayTimer register ->
-      check_range "register" 0xF register;
-      0xF000 lor (register lsl 8) lor 0x0007
+      0xF000 lor x_field register lor 0x0007
   | SetDelayTimer register ->
-      check_range "register" 0xF register;
-      0xF000 lor (register lsl 8) lor 0x0015
+      0xF000 lor x_field register lor 0x0015
   | SetSoundTimer register ->
-      check_range "register" 0xF register;
-      0xF000 lor (register lsl 8) lor 0x0018
+      0xF000 lor x_field register lor 0x0018
   | And (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0002
+      0x8000 lor x_field x lor y_field y lor 0x0002
   | Or (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0001
+      0x8000 lor x_field x lor y_field y lor 0x0001
   | Xor (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0003
+      0x8000 lor x_field x lor y_field y lor 0x0003
   | Sub (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0005
+      0x8000 lor x_field x lor y_field y lor 0x0005
   | Subn (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0007
+      0x8000 lor x_field x lor y_field y lor 0x0007
   | ShiftRight (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x0006
+      0x8000 lor x_field x lor y_field y lor 0x0006
   | ShiftLeft (x, y) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
-      0x8000 lor (x lsl 8) lor (y lsl 4) lor 0x000E
+      0x8000 lor x_field x lor y_field y lor 0x000E
   | Draw (x, y, height) ->
-      check_range "X register" 0xF x;
-      check_range "Y register" 0xF y;
       check_range "sprite height" 0xF height;
-      0xD000 lor (x lsl 8) lor (y lsl 4) lor height
+      0xD000 lor x_field x lor y_field y lor height
 
 let write_instruction output instruction =
   let opcode = encode instruction in

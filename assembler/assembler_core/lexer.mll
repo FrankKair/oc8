@@ -45,7 +45,10 @@ rule read = parse
   | "SHL" { SHL }
   | "byte" { BYTE }
   | ['V' 'v'] (hex_digit as register) {
-      REGISTER (int_of_string ("0x" ^ String.make 1 register))
+      let index = int_of_string ("0x" ^ String.make 1 register) in
+      match Chip8_isa.Register.of_int index with
+      | Some value -> REGISTER value
+      | None -> raise (Error "Invalid register")
     }
   | "0x" hex_digit+ as text { integer text }
   | digit+ as text { integer text }

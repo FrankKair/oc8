@@ -2,7 +2,8 @@
 %token I K DT ST F B RND SKP SKNP DRW
 %token OR AND XOR SUB SUBN SHR SHL
 %token BYTE DOT COMMA COLON LBRACKET RBRACKET NEWLINE EOF
-%token <int> REGISTER INTEGER
+%token <int> INTEGER
+%token <Chip8_isa.Register.t> REGISTER
 %token <string> IDENT
 
 %start <Ast.statement list> program
@@ -35,7 +36,7 @@ instruction:
       { Ast.Jump target }
   | JP register=REGISTER COMMA target=address
       {
-        if register <> 0 then
+        if register <> Chip8_isa.Register.V0 then
           invalid_arg "JP offset requires V0 for original CHIP-8";
         Ast.JumpOffset target
       }

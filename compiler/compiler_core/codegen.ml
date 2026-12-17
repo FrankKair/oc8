@@ -1,20 +1,4 @@
-type register =
-  | V0
-  | V1
-  | V2
-  | V3
-  | V4
-  | V5
-  | V6
-  | V7
-  | V8
-  | V9
-  | VA
-  | VB
-  | VC
-  | VD
-  | VE
-  | VF
+type register = Chip8_isa.Register.t
 
 type instruction =
   | Clear

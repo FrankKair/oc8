@@ -1,41 +1,43 @@
 (* Source instructions may refer to addresses that are not known yet. *)
 type address = Literal of int | Label of string
 
+type register = Chip8_isa.Register.t
+
 type 'address instruction =
-  | Load of int * int
-  | Add of int * int
+  | Load of register * int
+  | Add of register * int
   | Jump of 'address
   | JumpOffset of 'address
-  | SkipIfEqual of int * int
-  | SkipIfRegisterEqual of int * int
-  | SkipIfNotEqual of int * int
-  | SkipIfRegisterNotEqual of int * int
+  | SkipIfEqual of register * int
+  | SkipIfRegisterEqual of register * register
+  | SkipIfNotEqual of register * int
+  | SkipIfRegisterNotEqual of register * register
   | Call of 'address
   | Return
   | Cls
   | LoadIndex of 'address
-  | AddIndex of int
-  | LoadFont of int
-  | StoreBcd of int
-  | StoreRegisters of int
-  | LoadRegisters of int
-  | Random of int * int
-  | LoadRegister of int * int
-  | AddRegister of int * int
-  | SkipIfKeyPressed of int
-  | SkipIfKeyNotPressed of int
-  | WaitStoreKey of int
-  | ReadDelayTimer of int
-  | SetDelayTimer of int
-  | SetSoundTimer of int
-  | And of int * int
-  | Or of int * int
-  | Xor of int * int
-  | Sub of int * int
-  | Subn of int * int
-  | ShiftLeft of int * int
-  | ShiftRight of int * int
-  | Draw of int * int * int
+  | AddIndex of register
+  | LoadFont of register
+  | StoreBcd of register
+  | StoreRegisters of register
+  | LoadRegisters of register
+  | Random of register * int
+  | LoadRegister of register * register
+  | AddRegister of register * register
+  | SkipIfKeyPressed of register
+  | SkipIfKeyNotPressed of register
+  | WaitStoreKey of register
+  | ReadDelayTimer of register
+  | SetDelayTimer of register
+  | SetSoundTimer of register
+  | And of register * register
+  | Or of register * register
+  | Xor of register * register
+  | Sub of register * register
+  | Subn of register * register
+  | ShiftLeft of register * register
+  | ShiftRight of register * register
+  | Draw of register * register * int
 
 type unresolved = address instruction
 type resolved = int instruction
