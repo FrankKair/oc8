@@ -1,13 +1,19 @@
+DUNE ?= opam exec -- dune
+
 all: emulator assembler compiler
 
 emulator:
 	$(MAKE) -C emulator build
 
 assembler:
-	$(MAKE) -C assembler build
+	$(DUNE) build assembler/main.exe
 
 compiler:
-	$(MAKE) -C compiler build
+	$(DUNE) build compiler/main.exe
+
+test:
+	$(MAKE) -C emulator test
+	$(DUNE) runtest
 
 run: emulator
 	@test -n "$(ROM)" || { echo "Usage: make run ROM=path/to/game.ch8" >&2; exit 2; }
@@ -18,18 +24,8 @@ debug:
 	$(MAKE) -C emulator build
 	./build/oc8 --headless "$(ROM)"
 
-test:
-	$(MAKE) -C emulator test
-	$(MAKE) -C assembler test
-	$(MAKE) -C compiler test
-
-compiled-rom:
-	$(MAKE) -C compiler run FILE=test.c8s
-	$(MAKE) -C assembler run FILE=../compiler/test.asm OUT=_build/test.ch8
-
 clean:
 	$(MAKE) -C emulator clean
-	$(MAKE) -C assembler clean
-	$(MAKE) -C compiler clean
+	$(DUNE) clean
 
-.PHONY: all emulator assembler compiler run debug test compiled-rom clean
+.PHONY: all emulator assembler compiler run debug test clean

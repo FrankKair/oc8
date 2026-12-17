@@ -1,3 +1,3 @@
 (lang dune 3.0)
-(name chip8_assembler)
+(name oc8)
 (using menhir 2.1)

@@ -1,6 +1,6 @@
 DUNE ?= opam exec -- dune
 FILE ?= demo.asm
-OUT ?= _build/demo.ch8
+OUT ?= ../_build/demo.ch8
 
 build:
 	$(DUNE) build

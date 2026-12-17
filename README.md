@@ -27,12 +27,14 @@ opam install dune menhir
 # Build the emulator (graphical and headless modes)
 make -C emulator build
 
-# Build and run one instruction without opening a window
-make debug ROM=assembler/_build/test.ch8
+# Compile and assemble compiler/test.c8s, then step through it
+opam exec -- dune exec ./compiler/main.exe -- compiler/test.c8s
+opam exec -- dune exec ./assembler/main.exe -- compiler/test.asm _build/test.ch8
+make debug ROM=_build/test.ch8
 
 # Run with graphics
-make run ROM=assembler/_build/test.ch8
+make run ROM=_build/test.ch8
 
 # Or run the executable directly
-./build/oc8 --headless assembler/_build/test.ch8
+./build/oc8 --headless _build/test.ch8
 ```
