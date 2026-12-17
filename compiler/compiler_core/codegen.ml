@@ -98,8 +98,8 @@ let rec generate_expression context depth = function
   | Ast.Bitwise (operator, left, right) ->
       generate_saved_operands context depth left right
       @ [ Bitwise (operator, V0, V1) ]
-  | Ast.Random (Ast.Integer mask) -> [ Random (V0, mask) ]
-  | Ast.Random mask ->
+  | Ast.ValueCall (Builtin.Random, Ast.Integer mask) -> [ Random (V0, mask) ]
+  | Ast.ValueCall (Builtin.Random, mask) ->
       generate_expression context depth mask
       @ [ Random (V1, 255); Bitwise (Ast.And, V0, V1) ]
   | Ast.ArrayRead (name, index) ->
@@ -154,21 +154,23 @@ let generate_condition context = function
   | Ast.NotEquals (left, right) ->
       generate_saved_operands context 0 left right
       @ [ SkipRegisterNotEqual (V0, V1) ]
-  | Ast.Predicate ("key_down", [ key ]) ->
-      generate_expression context 0 key @ [ SkipKeyDown V0 ]
-  | Ast.Predicate ("delay_active", []) ->
-      [ ReadDelayTimer V0; SkipNotEqual (V0, 0) ]
-  | Ast.Predicate (name, _) -> invalid_arg ("Invalid predicate: " ^ name)
+  | Ast.Predicate (name, arguments) -> (
+      match (Builtin.find_predicate name, arguments) with
+      | Some Builtin.KeyDown, [ key ] ->
+          generate_expression context 0 key @ [ SkipKeyDown V0 ]
+      | Some Builtin.DelayActive, [] ->
+          [ ReadDelayTimer V0; SkipNotEqual (V0, 0) ]
+      | _ -> invalid_arg ("Invalid predicate: " ^ name))
 
 let generate_call context name arguments =
-  match (name, arguments) with
-  | "clear", [] -> [ Clear ]
-  | "draw_block", [ x; y ] ->
+  match (Builtin.find_procedure name, arguments) with
+  | Some Builtin.Clear, [] -> [ Clear ]
+  | Some Builtin.DrawBlock, [ x; y ] ->
       generate_saved_operands context 0 x y
       @ [ LoadIndex "block_sprite"; DrawBlock (V0, V1, 4) ]
-  | "set_delay", [ ticks ] ->
+  | Some Builtin.SetDelay, [ ticks ] ->
       generate_expression context 0 ticks @ [ SetDelayTimer V0 ]
-  | "wait_ticks", [ ticks ] ->
+  | Some Builtin.WaitTicks, [ ticks ] ->
       let loop = fresh_label context.state "wait_loop" in
       generate_expression context 0 ticks
       @ [
@@ -178,9 +180,8 @@ let generate_call context name arguments =
           SkipEqual (V0, 0);
           Jump loop;
         ]
-  | ("clear" | "draw_block" | "wait_ticks" | "set_delay"), _ ->
-      invalid_arg ("Invalid arguments for procedure: " ^ name)
-  | name, arguments ->
+  | Some _, _ -> invalid_arg ("Invalid arguments for procedure: " ^ name)
+  | None, arguments ->
       let stores =
         List.mapi
           (fun index argument ->

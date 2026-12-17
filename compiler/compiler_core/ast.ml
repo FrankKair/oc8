@@ -6,7 +6,7 @@ type expression =
   | Add of expression * expression
   | Subtract of expression * expression
   | Bitwise of bitwise_operator * expression * expression
-  | Random of expression
+  | ValueCall of Builtin.value_function * expression
   | ArrayRead of string * expression
 
 type condition =

@@ -4,7 +4,8 @@
 %token NEWLINE EOF
 %token IF THEN ELSE END EQUAL_EQUAL NOT_EQUAL
 %token LOOP WHILE DO BREAK FUNCTION
-%token ARRAY RANDOM
+%token ARRAY
+%token <Builtin.value_function> VALUE_FUNCTION
 %token AMPERSAND PIPE CARET SHIFT_LEFT SHIFT_RIGHT
 
 %left PIPE
@@ -83,7 +84,7 @@ expression:
       { Ast.Bitwise (Ast.ShiftLeft, x, y) }
   | x=expression SHIFT_RIGHT y=expression
       { Ast.Bitwise (Ast.ShiftRight, x, y) }
-  | RANDOM LPAREN mask=expression RPAREN
-      { Ast.Random mask }
+  | fn=VALUE_FUNCTION LPAREN arg=expression RPAREN
+      { Ast.ValueCall (fn, arg) }
   | name=IDENTIFIER LBRACKET index=expression RBRACKET
       { Ast.ArrayRead (name, index) }

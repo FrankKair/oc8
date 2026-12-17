@@ -41,9 +41,12 @@ rule read = parse
   | "break" { BREAK }
   | "function" { FUNCTION }
   | "array" { ARRAY }
-  | "random" { RANDOM }
   | digit+ as text { integer text }
-  | identifier as text { IDENTIFIER text }
+  | identifier as text {
+      match Builtin.find_value_function text with
+      | Some fn -> VALUE_FUNCTION fn
+      | None -> IDENTIFIER text
+    }
   | eof { EOF }
   | _ as character {
       raise (Error (Printf.sprintf "Unexpected character: %C" character))

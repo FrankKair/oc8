@@ -60,6 +60,13 @@ let semantic_checks_else_body () =
 let semantic_rejects_unknown_procedure () =
   expect_semantic_error (parse "unknown()\n")
 
+let semantic_distinguishes_builtin_kinds () =
+  expect_semantic_error (parse "function key_down()\nend\n");
+  expect_semantic_error (parse "function set_delay()\nend\n");
+  expect_semantic_error (parse "key_down(5)\n");
+  expect_semantic_error (parse "if clear() then\nend\n");
+  Semantic.check (parse "function random_cell()\nclear()\nend\nrandom_cell()\n")
+
 let semantic_checks_draw_block_arguments () =
   expect_semantic_error (parse "draw_block(24)\n");
   expect_semantic_error (parse "draw_block(24, missing)\n")
@@ -140,6 +147,8 @@ let semantic_checks_random_masks_and_shift_counts () =
 let () =
   run
     [
+      ( "semantic: distinguishes built-in kinds",
+        semantic_distinguishes_builtin_kinds );
       ( "semantic: checks random masks and shift counts",
         semantic_checks_random_masks_and_shift_counts );
       ("semantic: checks delay arguments", semantic_checks_delay_arguments);

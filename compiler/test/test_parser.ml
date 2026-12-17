@@ -41,7 +41,8 @@ let parser_respects_bitwise_precedence () =
           ( "cell",
             Bitwise
               ( Or,
-                Bitwise (And, Random (Integer 127), Integer 15),
+                Bitwise
+                  (And, ValueCall (Builtin.Random, Integer 127), Integer 15),
                 Bitwise
                   ( Xor,
                     Integer 1,

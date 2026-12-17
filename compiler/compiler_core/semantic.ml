@@ -23,7 +23,7 @@ let check_byte_literal description = function
 let rec check_expression variables = function
   | Ast.Integer _ -> ()
   | Ast.Variable name -> require_scalar variables name
-  | Ast.Random mask ->
+  | Ast.ValueCall (Builtin.Random, mask) ->
       check_byte_literal "Random mask" mask;
       check_expression variables mask
   | Ast.Bitwise ((Ast.ShiftLeft | Ast.ShiftRight), value, count) ->
@@ -49,44 +49,36 @@ and check_array_index variables name index =
                   offset name size))
       | _ -> check_expression variables index)
 
+let check_arguments variables name arity arguments =
+  let actual = List.length arguments in
+  if actual <> arity then
+    raise
+      (Error
+         (Printf.sprintf "%s expects %d argument(s), got %d" name arity actual));
+  List.iter (check_expression variables) arguments
+
 let check_condition variables = function
-  | Ast.Equals (left, right) ->
+  | Ast.Equals (left, right) | Ast.NotEquals (left, right) ->
       check_expression variables left;
       check_expression variables right
-  | Ast.NotEquals (left, right) ->
-      check_expression variables left;
-      check_expression variables right
-  | Ast.Predicate ("key_down", [ key ]) -> check_expression variables key
-  | Ast.Predicate ("key_down", _) ->
-      raise (Error "key_down expects one argument")
-  | Ast.Predicate ("delay_active", []) -> ()
-  | Ast.Predicate ("delay_active", _) ->
-      raise (Error "delay_active expects no arguments")
-  | Ast.Predicate (name, _) -> raise (Error ("Unknown predicate: " ^ name))
+  | Ast.Predicate (name, arguments) -> (
+      match Builtin.find_predicate name with
+      | None -> raise (Error ("Unknown predicate: " ^ name))
+      | Some predicate ->
+          check_arguments variables name
+            (Builtin.predicate_arity predicate)
+            arguments)
 
 let check_call ~procedures variables name arguments =
-  match (name, arguments) with
-  | "clear", [] -> ()
-  | "clear", _ -> raise (Error "clear expects no arguments")
-  | "draw_block", [ x; y ] ->
-      check_expression variables x;
-      check_expression variables y
-  | "draw_block", _ -> raise (Error "draw_block expects two arguments")
-  | "wait_ticks", [ ticks ] -> check_expression variables ticks
-  | "wait_ticks", _ -> raise (Error "wait_ticks expects one argument")
-  | "set_delay", [ ticks ] -> check_expression variables ticks
-  | "set_delay", _ -> raise (Error "set_delay expects one argument")
-  | name, arguments -> (
-      match Procedures.find_opt name procedures with
-      | None -> raise (Error ("Unknown procedure: " ^ name))
-      | Some arity ->
-          let actual = List.length arguments in
-          if actual <> arity then
-            raise
-              (Error
-                 (Printf.sprintf "%s expects %d argument(s), got %d" name arity
-                    actual));
-          List.iter (check_expression variables) arguments)
+  let arity =
+    match Builtin.find_procedure name with
+    | Some procedure -> Builtin.procedure_arity procedure
+    | None -> (
+        match Procedures.find_opt name procedures with
+        | Some arity -> arity
+        | None -> raise (Error ("Unknown procedure: " ^ name)))
+  in
+  check_arguments variables name arity arguments
 
 let rec check_statement ~procedures ~in_loop variables = function
   | Ast.Let (name, init) ->
@@ -143,17 +135,8 @@ and check_body ~procedures ~in_loop variables body =
 let check program =
   let check_top_level (variables, procedures) = function
     | Ast.Function (name, parameters, body) ->
-        if
-          List.mem name
-            [
-              "clear";
-              "draw_block";
-              "wait_ticks";
-              "key_down";
-              "set_delay";
-              "delay_active";
-            ]
-        then raise (Error ("Procedure name is reserved: " ^ name));
+        if Builtin.is_reserved name then
+          raise (Error ("Procedure name is reserved: " ^ name));
         if Procedures.mem name procedures then
           raise (Error ("Procedure already exists: " ^ name));
         let parameter_bindings =
