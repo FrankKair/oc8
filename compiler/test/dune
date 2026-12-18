@@ -6,4 +6,4 @@
 (tests
  (names test_parser test_semantic test_codegen)
  (modules test_parser test_semantic test_codegen)
- (libraries compiler_core compiler_test_support))
+ (libraries compiler_core compiler_test_support chip8_isa assembler_core))

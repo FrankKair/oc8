@@ -1,3 +1,5 @@
+module Assembly = Chip8_isa.Assembly
+
 exception Error of string
 
 let resolve statements =
@@ -6,16 +8,16 @@ let resolve statements =
   (* First pass: instructions occupy two bytes; data occupies its actual length. *)
   let rec collect_labels address = function
     | [] -> ()
-    | Ast.Define_label name :: rest ->
+    | Assembly.Define_label name :: rest ->
         if Hashtbl.mem symbols name then
           raise (Error ("Duplicate label: " ^ name));
         Hashtbl.add symbols name address;
         collect_labels address rest
-    | Ast.Instruction _ :: rest ->
+    | Assembly.Instruction _ :: rest ->
         if address + 2 > 0x1000 then
           raise (Error "Program is too large for CHIP-8 memory");
         collect_labels (address + 2) rest
-    | Ast.Directive (Ast.Bytes values) :: rest ->
+    | Assembly.Bytes values :: rest ->
         let size = List.length values in
         if address + size > 0x1000 then
           raise (Error "Program is too large for CHIP-8 memory");
@@ -25,14 +27,16 @@ let resolve statements =
 
   (* Second pass: replace names with addresses and discard label definitions. *)
   let resolve_address = function
-    | Ast.Literal address -> address
-    | Ast.Label name -> (
+    | Assembly.Literal address -> address
+    | Assembly.Label name -> (
         match Hashtbl.find_opt symbols name with
         | Some address -> address
         | None -> raise (Error ("Undefined label: " ^ name)))
   in
-  let resolve_instruction (instruction : Ast.unresolved) : Ast.resolved =
-    let open Ast in
+  let resolve_instruction
+      (instruction : Chip8_isa.Assembly.address Chip8_isa.Instruction.t) :
+      int Chip8_isa.Instruction.t =
+    let open Chip8_isa.Instruction in
     match instruction with
     | Load (register, value) -> Load (register, value)
     | Add (register, value) -> Add (register, value)
@@ -71,8 +75,8 @@ let resolve statements =
   in
   List.filter_map
     (function
-      | Ast.Define_label _ -> None
-      | Ast.Instruction instruction ->
+      | Assembly.Define_label _ -> None
+      | Assembly.Instruction instruction ->
           Some (Encoder.Instruction (resolve_instruction instruction))
-      | Ast.Directive (Ast.Bytes values) -> Some (Encoder.Bytes values))
+      | Assembly.Bytes values -> Some (Encoder.Bytes values))
     statements

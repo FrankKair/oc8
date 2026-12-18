@@ -1,3 +1,8 @@
+%{
+module Isa_instruction = Chip8_isa.Instruction
+module Assembly = Chip8_isa.Assembly
+%}
+
 %token LD ADD JP SE SNE CALL RET CLS
 %token I K DT ST F B RND SKP SKNP DRW
 %token OR AND XOR SUB SUBN SHR SHL
@@ -6,7 +11,7 @@
 %token <Chip8_isa.Register.t> REGISTER
 %token <string> IDENT
 
-%start <Ast.statement list> program
+%start <Chip8_isa.Assembly.program> program
 
 %%
 
@@ -17,88 +22,88 @@ program:
   | item=statement EOF { [item] }
 
 statement:
-  | name=IDENT COLON { Ast.Define_label name }
-  | item=instruction { Ast.Instruction item }
-  | item=directive { Ast.Directive item }
+  | name=IDENT COLON { Assembly.Define_label name }
+  | item=instruction { Assembly.Instruction item }
+  | item=directive { item }
 
 instruction:
   | LD register=REGISTER COMMA value=INTEGER
-      { Ast.Load (register, value) }
+      { Isa_instruction.Load (register, value) }
   | LD x=REGISTER COMMA y=REGISTER
-      { Ast.LoadRegister (x, y) }
+      { Isa_instruction.LoadRegister (x, y) }
   | ADD register=REGISTER COMMA value=INTEGER
-      { Ast.Add (register, value) }
+      { Isa_instruction.Add (register, value) }
   | ADD x=REGISTER COMMA y=REGISTER
-      { Ast.AddRegister (x, y) }
+      { Isa_instruction.AddRegister (x, y) }
   | ADD I COMMA register=REGISTER
-      { Ast.AddIndex register }
+      { Isa_instruction.AddIndex register }
   | JP target=address
-      { Ast.Jump target }
+      { Isa_instruction.Jump target }
   | JP register=REGISTER COMMA target=address
       {
         if register <> Chip8_isa.Register.V0 then
           invalid_arg "JP offset requires V0 for original CHIP-8";
-        Ast.JumpOffset target
+        Isa_instruction.JumpOffset target
       }
   | SE register=REGISTER COMMA value=INTEGER
-      { Ast.SkipIfEqual (register, value) }
+      { Isa_instruction.SkipIfEqual (register, value) }
   | SE x=REGISTER COMMA y=REGISTER
-      { Ast.SkipIfRegisterEqual (x, y) }
+      { Isa_instruction.SkipIfRegisterEqual (x, y) }
   | SNE register=REGISTER COMMA value=INTEGER
-      { Ast.SkipIfNotEqual (register, value) }
+      { Isa_instruction.SkipIfNotEqual (register, value) }
   | SNE x=REGISTER COMMA y=REGISTER
-      { Ast.SkipIfRegisterNotEqual (x, y) }
+      { Isa_instruction.SkipIfRegisterNotEqual (x, y) }
   | CALL target=address
-      { Ast.Call target }
+      { Isa_instruction.Call target }
   | RET
-      { Ast.Return }
+      { Isa_instruction.Return }
   | CLS
-      { Ast.Cls }
+      { Isa_instruction.Cls }
   | LD I COMMA target=address
-      { Ast.LoadIndex target }
+      { Isa_instruction.LoadIndex target }
   | LD register=REGISTER COMMA K
-      { Ast.WaitStoreKey register }
+      { Isa_instruction.WaitStoreKey register }
   | LD register=REGISTER COMMA DT
-      { Ast.ReadDelayTimer register }
+      { Isa_instruction.ReadDelayTimer register }
   | LD DT COMMA register=REGISTER
-      { Ast.SetDelayTimer register }
+      { Isa_instruction.SetDelayTimer register }
   | LD ST COMMA register=REGISTER
-      { Ast.SetSoundTimer register }
+      { Isa_instruction.SetSoundTimer register }
   | LD F COMMA register=REGISTER
-      { Ast.LoadFont register }
+      { Isa_instruction.LoadFont register }
   | LD B COMMA register=REGISTER
-      { Ast.StoreBcd register }
+      { Isa_instruction.StoreBcd register }
   | LD LBRACKET I RBRACKET COMMA register=REGISTER
-      { Ast.StoreRegisters register }
+      { Isa_instruction.StoreRegisters register }
   | LD register=REGISTER COMMA LBRACKET I RBRACKET
-      { Ast.LoadRegisters register }
+      { Isa_instruction.LoadRegisters register }
   | RND register=REGISTER COMMA mask=INTEGER
-      { Ast.Random (register, mask) }
+      { Isa_instruction.Random (register, mask) }
   | SKP register=REGISTER
-      { Ast.SkipIfKeyPressed register }
+      { Isa_instruction.SkipIfKeyPressed register }
   | SKNP register=REGISTER
-      { Ast.SkipIfKeyNotPressed register }
+      { Isa_instruction.SkipIfKeyNotPressed register }
   | AND x=REGISTER COMMA y=REGISTER
-      { Ast.And (x, y) }
+      { Isa_instruction.And (x, y) }
   | OR x=REGISTER COMMA y=REGISTER
-      { Ast.Or (x, y) }
+      { Isa_instruction.Or (x, y) }
   | XOR x=REGISTER COMMA y=REGISTER
-      { Ast.Xor (x, y) }
+      { Isa_instruction.Xor (x, y) }
   | SUB x=REGISTER COMMA y=REGISTER
-      { Ast.Sub (x, y) }
+      { Isa_instruction.Sub (x, y) }
   | SUBN x=REGISTER COMMA y=REGISTER
-      { Ast.Subn (x, y) }
+      { Isa_instruction.Subn (x, y) }
   | SHR x=REGISTER COMMA y=REGISTER
-      { Ast.ShiftRight (x, y) }
+      { Isa_instruction.ShiftRight (x, y) }
   | SHL x=REGISTER COMMA y=REGISTER
-      { Ast.ShiftLeft (x, y) }
+      { Isa_instruction.ShiftLeft (x, y) }
   | DRW x=REGISTER COMMA y=REGISTER COMMA height=INTEGER
-      { Ast.Draw (x, y, height) }
+      { Isa_instruction.Draw (x, y, height) }
 
 address:
-  | value=INTEGER { Ast.Literal value }
-  | name=IDENT { Ast.Label name }
+  | value=INTEGER { Assembly.Literal value }
+  | name=IDENT { Assembly.Label name }
 
 directive:
   | DOT BYTE values=separated_nonempty_list(COMMA, INTEGER)
-      { Ast.Bytes values }
+      { Assembly.Bytes values }

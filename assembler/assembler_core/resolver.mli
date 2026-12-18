@@ -1,3 +1,3 @@
 exception Error of string
 
-val resolve : Ast.statement list -> Encoder.item list
+val resolve : Chip8_isa.Assembly.program -> Encoder.item list

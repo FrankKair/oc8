@@ -1,10 +1,10 @@
-type item = Instruction of Ast.resolved | Bytes of int list
+type item = Instruction of int Chip8_isa.Instruction.t | Bytes of int list
 
 (* Raise Invalid_argument if an operand does not fit its instruction field. *)
-val encode : Ast.resolved -> int
+val encode : int Chip8_isa.Instruction.t -> int
 
 (* Write the high byte followed by the low byte. *)
-val write_instruction : out_channel -> Ast.resolved -> unit
+val write_instruction : out_channel -> int Chip8_isa.Instruction.t -> unit
 
 (* Validate either an instruction or a group of raw bytes. *)
 val validate_item : item -> unit

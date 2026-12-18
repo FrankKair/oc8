@@ -1,6 +1,6 @@
 (library
  (name assembler_core)
- (modules ast lexer parser resolver encoder)
+ (modules lexer parser resolver encoder)
  (libraries chip8_isa))
 
 (ocamllex lexer)
