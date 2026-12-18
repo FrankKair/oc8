@@ -1,7 +1,5 @@
 open Compiler_core
 
-exception Syntax_error of Lexing.position * string
-
 let read_text_file filename =
   In_channel.with_open_text filename In_channel.input_all
 
@@ -10,19 +8,11 @@ let write_to_file input_path lines =
   Out_channel.with_open_text output_path (fun output ->
       List.iter (fun line -> Printf.fprintf output "%s\n" line) lines)
 
-let parse source =
-  let lexbuf = Lexing.from_string source in
-  try Parser.program Lexer.read lexbuf with
-  | Lexer.Error message ->
-      raise (Syntax_error (Lexing.lexeme_start_p lexbuf, message))
-  | Parser.Error ->
-      raise (Syntax_error (Lexing.lexeme_start_p lexbuf, "Invalid syntax"))
-
 let compile input_path =
-  let program = read_text_file input_path |> parse in
-  Semantic.check program;
-  Codegen.generate program |> Codegen.to_program
-  |> Chip8_isa.Assembly_printer.to_assembly |> write_to_file input_path
+  let ( let* ) = Result.bind in
+  let* program = read_text_file input_path |> Compiler.compile in
+  program |> Chip8_isa.Assembly_printer.to_assembly |> write_to_file input_path;
+  Ok ()
 
 let () =
   if Array.length Sys.argv <> 2 then (
@@ -32,15 +22,16 @@ let () =
   if not (Filename.check_suffix input_path ".c8s") then (
     Printf.eprintf "%s: Expected a .c8s input file\n" input_path;
     exit 1);
-  try compile input_path with
-  | Syntax_error (position, message) ->
-      Printf.eprintf "%s:%d:%d: %s\n" input_path position.pos_lnum
-        (position.pos_cnum - position.pos_bol + 1)
-        message;
-      exit 1
-  | Semantic.Error message ->
-      Printf.eprintf "Semantic error: %s\n" message;
-      exit 1
-  | Sys_error message ->
-      Printf.eprintf "File error: %s\n" message;
-      exit 1
+  try
+    match compile input_path with
+    | Ok () -> ()
+    | Error diagnostics ->
+        List.iter
+          (fun diagnostic ->
+            Printf.eprintf "%s\n"
+              (Chip8_isa.Diagnostic.to_string ~filename:input_path diagnostic))
+          diagnostics;
+        exit 1
+  with Sys_error message ->
+    Printf.eprintf "File error: %s\n" message;
+    exit 1

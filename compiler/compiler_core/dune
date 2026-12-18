@@ -1,6 +1,6 @@
 (library
  (name compiler_core)
- (modules ast lexer parser semantic codegen builtin)
+ (modules ast lexer parser semantic codegen builtin compiler)
  (libraries chip8_isa))
 
 (ocamllex lexer)

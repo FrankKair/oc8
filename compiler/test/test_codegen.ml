@@ -599,9 +599,28 @@ let codegen_emits_assemblable_program () =
     Assembler_core.Resolver.resolve assembly
     = Assembler_core.Resolver.resolve reparsed)
 
+let compiler_api_returns_assembly_or_diagnostics () =
+  let result =
+    Result.bind (Compiler.compile "clear()\n") Assembler_core.Assembler.assemble
+  in
+  assert (result = Ok (Bytes.of_string "\x00\xE0\x12\x02"));
+  List.iter
+    (fun source ->
+      match Compiler.compile source with
+      | Error [ { Diagnostic.message; position = Some position } ] ->
+          assert (message <> "");
+          assert (position.pos_lnum = 2)
+      | _ -> failwith "Expected a positioned syntax diagnostic")
+    [ "clear()\nlet x = @\n"; "clear()\nlet x =\n" ];
+  match Compiler.compile "let x = missing\n" with
+  | Error [ { Diagnostic.position = None; _ } ] -> ()
+  | _ -> failwith "Expected a semantic diagnostic"
+
 let () =
   run
     [
+      ( "compiler API: returns assembly or diagnostics",
+        compiler_api_returns_assembly_or_diagnostics );
       ("codegen: emits assemblable program", codegen_emits_assemblable_program);
       ( "codegen: polls delay without restarting it",
         codegen_polls_delay_without_restarting_it );

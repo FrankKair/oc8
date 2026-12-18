@@ -1,31 +1,19 @@
 open Assembler_core
 
-exception Syntax_error of Lexing.position * string
-
 let read_text_file filename =
   In_channel.with_open_text filename In_channel.input_all
 
 let write_rom output_path bytes =
-  Out_channel.with_open_bin output_path
-    (fun output -> output_bytes output bytes)
-
-let parse source =
-  let lexbuf = Lexing.from_string source in
-  try Parser.program Lexer.read lexbuf with
-  | Lexer.Error message ->
-      raise (Syntax_error (Lexing.lexeme_start_p lexbuf, message))
-  | Parser.Error ->
-      raise
-        (Syntax_error
-           (Lexing.lexeme_start_p lexbuf, "Invalid instruction syntax"))
+  Out_channel.with_open_bin output_path (fun output ->
+      output_bytes output bytes)
 
 let assemble input_path output_path =
-  read_text_file input_path
-  |> parse
-  |> Resolver.resolve
-  |> Encoder.encode_program
-  |> write_rom output_path;
-  Printf.printf "Wrote %s\n" output_path
+  let ( let* ) = Result.bind in
+  let* program = read_text_file input_path |> Assembler.parse in
+  let* rom = Assembler.assemble program in
+  write_rom output_path rom;
+  Printf.printf "Wrote %s\n" output_path;
+  Ok ()
 
 let () =
   if Array.length Sys.argv <> 3 then (
@@ -33,18 +21,16 @@ let () =
     exit 1);
   let input_path = Sys.argv.(1) in
   let output_path = Sys.argv.(2) in
-  try assemble input_path output_path with
-  | Syntax_error (position, message) ->
-      Printf.eprintf "%s:%d:%d: %s\n" input_path position.pos_lnum
-        (position.pos_cnum - position.pos_bol + 1)
-        message;
-      exit 1
-  | Resolver.Error message ->
-      Printf.eprintf "Label resolution error: %s\n" message;
-      exit 1
-  | Invalid_argument message ->
-      Printf.eprintf "Encoding error: %s\n" message;
-      exit 1
-  | Sys_error message ->
-      Printf.eprintf "File error: %s\n" message;
-      exit 1
+  try
+    match assemble input_path output_path with
+    | Ok () -> ()
+    | Error diagnostics ->
+        List.iter
+          (fun diagnostic ->
+            Printf.eprintf "%s\n"
+              (Chip8_isa.Diagnostic.to_string ~filename:input_path diagnostic))
+          diagnostics;
+        exit 1
+  with Sys_error message ->
+    Printf.eprintf "File error: %s\n" message;
+    exit 1
