@@ -5,11 +5,9 @@ exception Syntax_error of Lexing.position * string
 let read_text_file filename =
   In_channel.with_open_text filename In_channel.input_all
 
-let write_rom output_path program =
-  (* Check instructions and data before opening the output file. *)
-  List.iter Encoder.validate_item program;
-  Out_channel.with_open_bin output_path (fun output ->
-      List.iter (Encoder.write_item output) program)
+let write_rom output_path bytes =
+  Out_channel.with_open_bin output_path
+    (fun output -> output_bytes output bytes)
 
 let parse source =
   let lexbuf = Lexing.from_string source in
@@ -22,9 +20,11 @@ let parse source =
            (Lexing.lexeme_start_p lexbuf, "Invalid instruction syntax"))
 
 let assemble input_path output_path =
-  let statements = read_text_file input_path |> parse in
-  let program = Resolver.resolve statements in
-  write_rom output_path program;
+  read_text_file input_path
+  |> parse
+  |> Resolver.resolve
+  |> Encoder.encode_program
+  |> write_rom output_path;
   Printf.printf "Wrote %s\n" output_path
 
 let () =

@@ -67,21 +67,19 @@ let encode (instruction : int Chip8_isa.Instruction.t) =
       check_range "sprite height" 0xF height;
       0xD000 lor x_field x lor y_field y lor height
 
-let write_instruction output instruction =
-  let opcode = encode instruction in
-  (* CHIP-8 stores the high byte first, then the low byte. *)
-  output_byte output (opcode lsr 8);
-  output_byte output (opcode land 0xFF)
-
-let validate_item = function
-  | Instruction instruction -> ignore (encode instruction)
-  | Bytes values -> List.iter (check_range "byte value" 0xFF) values
-
-let write_item output = function
-  | Instruction instruction -> write_instruction output instruction
-  | Bytes values ->
-      List.iter
-        (fun value ->
-          check_range "byte value" 0xFF value;
-          output_byte output value)
-        values
+let encode_program items =
+  let buffer = Buffer.create 256 in
+  List.iter
+    (function
+      | Instruction instruction ->
+          let opcode = encode instruction in
+          Buffer.add_char buffer (Char.chr (opcode lsr 8));
+          Buffer.add_char buffer (Char.chr (opcode land 0xFF))
+      | Bytes values ->
+          List.iter
+            (fun value ->
+              check_range "byte value" 0xFF value;
+              Buffer.add_char buffer (Char.chr value))
+            values)
+    items;
+  Buffer.to_bytes buffer
