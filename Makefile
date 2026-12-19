@@ -9,7 +9,7 @@ assembler:
 	$(DUNE) build assembler/main.exe
 
 compiler:
-	$(DUNE) build compiler/main.exe
+	$(DUNE) build compiler/main.exe compiler/c8c.exe
 
 test:
 	$(MAKE) -C emulator test
