@@ -21,5 +21,8 @@ jobs:
           brew install llvm raylib pkgconf
           opam install dune menhir --yes
 
+      - name: Build all executables
+        run: make all CC="$(brew --prefix llvm)/bin/clang"
+
       - name: Run tests
         run: make test CC="$(brew --prefix llvm)/bin/clang"
