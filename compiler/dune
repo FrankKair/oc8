@@ -1,4 +1,4 @@
 (executable
  (name c8c)
  (modules c8c)
- (libraries compiler_core assembler_core chip8_isa unix))
+ (libraries compiler_core assembler_core chip8_isa cli_common))

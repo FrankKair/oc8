@@ -1,7 +1,4 @@
-type t = {
-  message : string;
-  position : Lexing.position option;
-}
+type t = { message : string; position : Lexing.position option }
 
 let to_string ~filename diagnostic =
   match diagnostic.position with

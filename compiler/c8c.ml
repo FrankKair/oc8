@@ -1,17 +1,10 @@
+module Io = Cli_common.Io
 module Compiler = Compiler_core.Compiler
 module Assembler = Assembler_core.Assembler
 
 type action = Compile | EmitAssembly
-
-type options = {
-  input_path : string;
-  output_path : string;
-  action : action;
-}
-
-type output =
-  | Assembly of string list
-  | Rom of bytes
+type options = { input_path : string; output_path : string; action : action }
+type output = Assembly of string list | Rom of bytes
 
 let parse_arguments () =
   let input_path = ref None in
@@ -46,33 +39,18 @@ let parse_arguments () =
     exit 1);
 
   let action = !action in
-  let extension = match action with Compile -> ".ch8" | EmitAssembly -> ".asm" in
+  let extension =
+    match action with Compile -> ".ch8" | EmitAssembly -> ".asm"
+  in
   let output =
     Option.value !output_path
       ~default:(Filename.remove_extension input_path ^ extension)
   in
   { input_path; output_path = output; action }
 
-let read_file path = In_channel.with_open_text path In_channel.input_all
-
-let same_file input_path output_path =
-  let input = Unix.stat input_path in
-  try
-    let output = Unix.stat output_path in
-    input.st_dev = output.st_dev && input.st_ino = output.st_ino
-  with Unix.Unix_error (Unix.ENOENT, _, _) -> false
-
-let write_rom path rom =
-  Out_channel.with_open_bin path (fun output ->
-      Out_channel.output_bytes output rom)
-
-let write_assembly path lines =
-  Out_channel.with_open_text path (fun output ->
-      List.iter (fun line -> Printf.fprintf output "%s\n" line) lines)
-
 let write_output path = function
-  | Assembly lines -> write_assembly path lines
-  | Rom bytes -> write_rom path bytes
+  | Assembly lines -> Io.write_lines path lines
+  | Rom bytes -> Io.write_bytes path bytes
 
 let compile_source ~action source =
   let ( let* ) = Result.bind in
@@ -90,10 +68,10 @@ let compile_file { input_path; output_path; action } =
     Error [ { Chip8_isa.Diagnostic.message; position = None } ]
   in
   try
-    if same_file input_path output_path then
+    if Io.same_file input_path output_path then
       error ("Output file would overwrite input: " ^ input_path)
     else
-      let source = read_file input_path in
+      let source = Io.read_text input_path in
       let* output = compile_source ~action source in
       write_output output_path output;
       Ok ()

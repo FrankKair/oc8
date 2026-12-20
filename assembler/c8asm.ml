@@ -1,17 +1,11 @@
 open Assembler_core
-
-let read_text_file filename =
-  In_channel.with_open_text filename In_channel.input_all
-
-let write_rom output_path bytes =
-  Out_channel.with_open_bin output_path (fun output ->
-      output_bytes output bytes)
+module Io = Cli_common.Io
 
 let assemble input_path output_path =
   let ( let* ) = Result.bind in
-  let* program = read_text_file input_path |> Assembler.parse in
+  let* program = Io.read_text input_path |> Assembler.parse in
   let* rom = Assembler.assemble program in
-  write_rom output_path rom;
+  Io.write_bytes output_path rom;
   Printf.printf "Wrote %s\n" output_path;
   Ok ()
 

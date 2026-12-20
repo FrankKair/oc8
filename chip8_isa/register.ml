@@ -53,5 +53,4 @@ let to_int = function
   | VE -> 14
   | VF -> 15
 
-let to_string register =
-  Printf.sprintf "V%X" (to_int register)
+let to_string register = Printf.sprintf "V%X" (to_int register)

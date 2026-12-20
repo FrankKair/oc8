@@ -1,0 +1,3 @@
+(library
+ (name cli_common)
+ (libraries unix))
