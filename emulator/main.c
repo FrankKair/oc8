@@ -26,9 +26,9 @@ int main(int argc, char *argv[])
 
     Chip8 chip;
     chip8_init(&chip);
-    if (!load_rom(&chip, rom_path)) {
-        return EXIT_FAILURE;
-    }
+    if (!load_rom(&chip, rom_path)) return EXIT_FAILURE;
 
-    return headless ? run_headless(&chip) : run_with_graphics(&chip);
+    return headless
+        ? run_headless(&chip)
+        : run_with_graphics(&chip);
 }
