@@ -4,7 +4,7 @@ build:
 	$(DUNE) build
 
 run:
-	$(DUNE) exec ./main.exe -- "$(FILE)"
+	$(DUNE) exec ./c8c.exe -- "$(FILE)"
 
 watch:
 	$(DUNE) build --watch

@@ -6,7 +6,7 @@ build:
 	$(DUNE) build
 
 run:
-	$(DUNE) exec ./main.exe -- "$(FILE)" "$(OUT)"
+	$(DUNE) exec ./c8asm.exe -- "$(FILE)" "$(OUT)"
 
 watch:
 	$(DUNE) build --watch

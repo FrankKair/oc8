@@ -1,4 +1,4 @@
 (executable
- (name main)
- (modules main)
+ (name c8asm)
+ (modules c8asm)
  (libraries assembler_core chip8_isa))

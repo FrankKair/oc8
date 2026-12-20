@@ -9,9 +9,9 @@ OBJECTS := $(addprefix $(BUILD_DIR)/, main.o chip8.o rom.o graphical_frontend.o 
 
 all: build
 
-build: $(BUILD_DIR)/oc8
+build: $(BUILD_DIR)/c8e
 
-$(BUILD_DIR)/oc8: $(OBJECTS)
+$(BUILD_DIR)/c8e: $(OBJECTS)
 	$(CC) $(CFLAGS) $^ $(LDLIBS) -o $@
 
 $(BUILD_DIR)/main.o: rom.h graphical_frontend.h headless.h
@@ -25,7 +25,7 @@ $(BUILD_DIR)/%.o: %.c chip8.h
 
 run: build
 	@test -n "$(ROM)" || { echo "Usage: make run ROM=path/to/game.ch8" >&2; exit 2; }
-	$(BUILD_DIR)/oc8 "$(ROM)"
+	$(BUILD_DIR)/c8e "$(ROM)"
 
 $(BUILD_DIR)/tests/core: tests/core.c chip8.c chip8.h
 	@mkdir -p $(@D)
