@@ -11,6 +11,12 @@ let expect_semantic_error program =
   if not rejected then
     failwith "Expected Semantic.Error, but checking succeeded"
 
+let semantic_checks_byte_literals () =
+  Semantic.check (parse "let x = 0\nlet y = 255\nlet z = y + 1\n");
+  expect_semantic_error [ Ast.Let ("x", Ast.Integer (-1)) ];
+  expect_semantic_error (parse "let x = 256\n");
+  expect_semantic_error (parse "let x = 1 + 256\n")
+
 let semantic_rejects_duplicate_declarations () =
   expect_semantic_error
     [ Ast.Let ("score", Ast.Integer 0); Ast.Let ("score", Ast.Integer 1) ]
@@ -147,6 +153,7 @@ let semantic_checks_random_masks_and_shift_counts () =
 let () =
   run
     [
+      ("semantic: checks byte literals", semantic_checks_byte_literals);
       ( "semantic: distinguishes built-in kinds",
         semantic_distinguishes_builtin_kinds );
       ( "semantic: checks random masks and shift counts",
