@@ -14,6 +14,7 @@ let identifier = ['a'-'z' 'A'-'Z' '_'] ['a'-'z' 'A'-'Z' '0'-'9' '_']*
 
 rule read = parse
   | [' ' '\t']+ { read lexbuf }
+  | "--" [^ '\n']* { read lexbuf }
   | '\n' { Lexing.new_line lexbuf; NEWLINE }
   | "let" { LET }
   | '=' { EQUAL }

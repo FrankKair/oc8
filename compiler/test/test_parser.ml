@@ -1,6 +1,12 @@
 open Compiler_core
 open Compiler_test_support
 
+let parser_ignores_line_comments () =
+  assert (parse "--" = []);
+  assert (
+    parse "-- setup\nlet x = 10 -- initial value\nx = x-1-- move left"
+    = parse "let x = 10\nx = x-1")
+
 let parser_builds_declarations_and_assignment () =
   let source =
     "let score = 0\nscore = score + 1\nlet next_score = score + 2\n"
@@ -53,6 +59,7 @@ let parser_respects_bitwise_precedence () =
 let () =
   run
     [
+      ("parser: ignores line comments", parser_ignores_line_comments);
       ("parser: respects bitwise precedence", parser_respects_bitwise_precedence);
       ( "parser: builds declarations and assignment",
         parser_builds_declarations_and_assignment );
