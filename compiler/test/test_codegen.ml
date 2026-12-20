@@ -599,7 +599,7 @@ let codegen_emits_assemblable_program () =
     Assembler_core.Resolver.resolve assembly
     = Assembler_core.Resolver.resolve reparsed)
 
-let compiler_api_returns_assembly_or_diagnostics () =
+let compiler_api_returns_assembly_or_errors () =
   let result =
     Result.bind (Compiler.compile "clear()\n") Assembler_core.Assembler.assemble
   in
@@ -607,20 +607,19 @@ let compiler_api_returns_assembly_or_diagnostics () =
   List.iter
     (fun source ->
       match Compiler.compile source with
-      | Error [ { Diagnostic.message; position = Some position } ] ->
-          assert (message <> "");
-          assert (position.pos_lnum = 2)
-      | _ -> failwith "Expected a positioned syntax diagnostic")
+      | Error message ->
+          assert (String.starts_with ~prefix:"Line 2, column " message)
+      | Ok _ -> failwith "Expected a syntax error on line 2")
     [ "clear()\nlet x = @\n"; "clear()\nlet x =\n" ];
-  match Compiler.compile "let x = missing\n" with
-  | Error [ { Diagnostic.position = None; _ } ] -> ()
-  | _ -> failwith "Expected a semantic diagnostic"
+  assert (
+    Compiler.compile "let x = missing\n"
+    = Error "Semantic error: Variable does not exist: missing")
 
 let () =
   run
     [
-      ( "compiler API: returns assembly or diagnostics",
-        compiler_api_returns_assembly_or_diagnostics );
+      ( "compiler API: returns assembly or errors",
+        compiler_api_returns_assembly_or_errors );
       ("codegen: emits assemblable program", codegen_emits_assemblable_program);
       ( "codegen: polls delay without restarting it",
         codegen_polls_delay_without_restarting_it );

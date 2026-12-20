@@ -1,5 +1,4 @@
 module Io = Cli_common.Io
-module Report = Cli_common.Report
 module Compiler = Compiler_core.Compiler
 module Assembler = Assembler_core.Assembler
 
@@ -65,28 +64,15 @@ let compile_source ~action source =
 
 let compile_file { input_path; output_path; action } =
   let ( let* ) = Result.bind in
-  let error message =
-    Error [ { Chip8_isa.Diagnostic.message; position = None } ]
-  in
-  try
-    if Io.same_file input_path output_path then
-      error ("Output file would overwrite input: " ^ input_path)
-    else
-      let source = Io.read_text input_path in
-      let* output = compile_source ~action source in
-      write_output output_path output;
-      Ok ()
-  with
-  | Sys_error message -> error ("File error: " ^ message)
-  | Unix.Unix_error (code, _, path) ->
-      error (Printf.sprintf "File error: %s: %s" path (Unix.error_message code))
+  let* source = Io.read_text input_path in
+  let* output = compile_source ~action source in
+  write_output output_path output
 
 let run options =
-  let { input_path; output_path; _ } = options in
   match compile_file options with
-  | Ok () -> Printf.printf "Written to %s\n" output_path
-  | Error diagnostics ->
-      Report.diagnostics ~filename:input_path diagnostics;
+  | Ok () -> Printf.printf "Written to %s\n" options.output_path
+  | Error message ->
+      prerr_endline message;
       exit 1
 
 let () = run (parse_arguments ())

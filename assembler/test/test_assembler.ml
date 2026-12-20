@@ -46,10 +46,9 @@ let () =
   List.iter
     (fun source ->
       match Assembler.parse source with
-      | Error [ { Chip8_isa.Diagnostic.message; position = Some position } ] ->
-          assert (message <> "");
-          assert (position.pos_lnum = 2)
-      | _ -> failwith "Expected a positioned parsing diagnostic")
+      | Error message ->
+          assert (String.starts_with ~prefix:"Line 2, column " message)
+      | Ok _ -> failwith "Expected a parse error on line 2")
     [ "CLS\nLD @, 42"; "CLS\nLD V0 42"; "CLS\nJP V1, 0x200" ]
 
 let () =
@@ -57,17 +56,10 @@ let () =
     Assembler.assemble (parse "LD V0, 42") = Ok (Bytes.of_string "\x60\x2A"));
   assert (
     Assembler.assemble (parse "JP missing")
-    = Error
-        [
-          {
-            Chip8_isa.Diagnostic.message =
-              "Label resolution error: Undefined label: missing";
-            position = None;
-          };
-        ]);
-  match Assembler.assemble (parse "LD V0, 256") with
-  | Error [ { Chip8_isa.Diagnostic.position = None; _ } ] -> ()
-  | _ -> failwith "Expected an encoding diagnostic"
+    = Error "Label resolution error: Undefined label: missing");
+  assert (
+    Assembler.assemble (parse "LD V0, 256")
+    = Error "Encoding error: immediate value must be between 0 and 255; got 256")
 
 let () =
   assert (

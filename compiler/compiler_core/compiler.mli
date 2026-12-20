@@ -1,2 +1,1 @@
-val compile :
-  string -> (Chip8_isa.Assembly.program, Chip8_isa.Diagnostic.t list) result
+val compile : string -> (Chip8_isa.Assembly.program, string) result
