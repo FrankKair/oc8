@@ -1,4 +1,5 @@
 module Io = Cli_common.Io
+module Report = Cli_common.Report
 module Compiler = Compiler_core.Compiler
 module Assembler = Assembler_core.Assembler
 
@@ -85,11 +86,7 @@ let run options =
   match compile_file options with
   | Ok () -> Printf.printf "Written to %s\n" output_path
   | Error diagnostics ->
-      List.iter
-        (fun diagnostic ->
-          Printf.eprintf "%s\n"
-            (Chip8_isa.Diagnostic.to_string ~filename:input_path diagnostic))
-        diagnostics;
+      Report.diagnostics ~filename:input_path diagnostics;
       exit 1
 
 let () = run (parse_arguments ())
