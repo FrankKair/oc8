@@ -1,19 +1,25 @@
 module Compiler = Compiler_core.Compiler
 module Assembler = Assembler_core.Assembler
 
+type action = Compile | EmitAssembly
+
 type options = {
   input_path : string;
   output_path : string;
-  emit_assembly : bool;
+  action : action;
 }
+
+type output =
+  | Assembly of string list
+  | Rom of bytes
 
 let parse_arguments () =
   let input_path = ref None in
-  let emit_assembly = ref false in
+  let action = ref Compile in
   let output_path = ref None in
   let specs =
     [
-      ("-S", Arg.Set emit_assembly, "Emit assembly");
+      ("-S", Arg.Unit (fun () -> action := EmitAssembly), "Emit assembly");
       ( "-o",
         Arg.String (fun path -> output_path := Some path),
         "Specify output file" );
@@ -39,12 +45,13 @@ let parse_arguments () =
     Printf.eprintf "%s: Expected a .c8s input file\n" input_path;
     exit 1);
 
-  let extension = if !emit_assembly then ".asm" else ".ch8" in
+  let action = !action in
+  let extension = match action with Compile -> ".ch8" | EmitAssembly -> ".asm" in
   let output =
     Option.value !output_path
       ~default:(Filename.remove_extension input_path ^ extension)
   in
-  { input_path; output_path = output; emit_assembly = !emit_assembly }
+  { input_path; output_path = output; action }
 
 let read_file path = In_channel.with_open_text path In_channel.input_all
 
@@ -63,25 +70,33 @@ let write_assembly path lines =
   Out_channel.with_open_text path (fun output ->
       List.iter (fun line -> Printf.fprintf output "%s\n" line) lines)
 
-let compile_file { input_path; output_path; emit_assembly } =
+let write_output path = function
+  | Assembly lines -> write_assembly path lines
+  | Rom bytes -> write_rom path bytes
+
+let compile_source ~action source =
+  let ( let* ) = Result.bind in
+  let* program = Compiler.compile source in
+  match action with
+  | EmitAssembly ->
+      Ok (Assembly (Chip8_isa.Assembly_printer.to_assembly program))
+  | Compile ->
+      let* bytes = Assembler.assemble program in
+      Ok (Rom bytes)
+
+let compile_file { input_path; output_path; action } =
   let ( let* ) = Result.bind in
   let error message =
     Error [ { Chip8_isa.Diagnostic.message; position = None } ]
   in
   try
-    let source = read_file input_path in
     if same_file input_path output_path then
       error ("Output file would overwrite input: " ^ input_path)
     else
-      let* assembly = Compiler.compile source in
-      if emit_assembly then (
-        let lines = Chip8_isa.Assembly_printer.to_assembly assembly in
-        write_assembly output_path lines;
-        Ok ())
-      else
-        let* bytes = Assembler.assemble assembly in
-        write_rom output_path bytes;
-        Ok ()
+      let source = read_file input_path in
+      let* output = compile_source ~action source in
+      write_output output_path output;
+      Ok ()
   with
   | Sys_error message -> error ("File error: " ^ message)
   | Unix.Unix_error (code, _, path) ->
