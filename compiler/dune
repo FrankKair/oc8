@@ -6,4 +6,4 @@
 (executable
  (name c8c)
  (modules c8c)
- (libraries compiler_core assembler_core chip8_isa))
+ (libraries compiler_core assembler_core chip8_isa unix))
