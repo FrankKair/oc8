@@ -42,6 +42,14 @@ let () =
 let parse source = Parser.program Lexer.read (Lexing.from_string source)
 
 let () =
+  List.iter
+    (fun source ->
+      assert (
+        Assembler.assemble (parse source) = Error "Empty ROM: no bytes emitted"))
+    [ ""; "; just a comment"; "start:\n" ];
+  assert (Assembler.assemble (parse ".byte 0") = Ok (Bytes.of_string "\x00"))
+
+let () =
   assert (Assembler.parse "LD V0, 42" = Ok (parse "LD V0, 42"));
   List.iter
     (fun source ->

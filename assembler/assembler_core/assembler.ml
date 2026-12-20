@@ -10,6 +10,9 @@ let parse source =
   | Parser.Error -> error "Invalid instruction syntax"
 
 let assemble program =
-  try Ok (program |> Resolver.resolve |> Encoder.encode_program) with
+  try
+    let rom = program |> Resolver.resolve |> Encoder.encode_program in
+    if Bytes.length rom = 0 then Error "Empty ROM: no bytes emitted" else Ok rom
+  with
   | Resolver.Error message -> Error ("Label resolution error: " ^ message)
   | Invalid_argument message -> Error ("Encoding error: " ^ message)
