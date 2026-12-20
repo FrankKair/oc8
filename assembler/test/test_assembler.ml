@@ -50,6 +50,11 @@ let () =
   assert (Assembler.assemble (parse ".byte 0") = Ok (Bytes.of_string "\x00"))
 
 let () =
+  let open Instruction in
+  assert (map_address int_of_string (Jump "0x208") = Jump 0x208);
+  assert (map_address (fun _ -> assert false) (Load (V0, 42)) = Load (V0, 42))
+
+let () =
   assert (Assembler.parse "LD V0, 42" = Ok (parse "LD V0, 42"));
   List.iter
     (fun source ->

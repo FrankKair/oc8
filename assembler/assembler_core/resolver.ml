@@ -33,45 +33,8 @@ let resolve statements =
         | Some address -> address
         | None -> raise (Error ("Undefined label: " ^ name)))
   in
-  let resolve_instruction
-      (instruction : Chip8_isa.Assembly.address Chip8_isa.Instruction.t) :
-      int Chip8_isa.Instruction.t =
-    let open Chip8_isa.Instruction in
-    match instruction with
-    | Load (register, value) -> Load (register, value)
-    | Add (register, value) -> Add (register, value)
-    | Jump address -> Jump (resolve_address address)
-    | JumpOffset address -> JumpOffset (resolve_address address)
-    | SkipIfEqual (register, value) -> SkipIfEqual (register, value)
-    | SkipIfRegisterEqual (x, y) -> SkipIfRegisterEqual (x, y)
-    | SkipIfNotEqual (register, value) -> SkipIfNotEqual (register, value)
-    | SkipIfRegisterNotEqual (x, y) -> SkipIfRegisterNotEqual (x, y)
-    | Call address -> Call (resolve_address address)
-    | Return -> Return
-    | Cls -> Cls
-    | LoadIndex address -> LoadIndex (resolve_address address)
-    | AddIndex register -> AddIndex register
-    | LoadFont register -> LoadFont register
-    | StoreBcd register -> StoreBcd register
-    | StoreRegisters register -> StoreRegisters register
-    | LoadRegisters register -> LoadRegisters register
-    | Random (register, mask) -> Random (register, mask)
-    | LoadRegister (x, y) -> LoadRegister (x, y)
-    | AddRegister (x, y) -> AddRegister (x, y)
-    | SkipIfKeyPressed register -> SkipIfKeyPressed register
-    | SkipIfKeyNotPressed register -> SkipIfKeyNotPressed register
-    | WaitStoreKey register -> WaitStoreKey register
-    | ReadDelayTimer register -> ReadDelayTimer register
-    | SetDelayTimer register -> SetDelayTimer register
-    | SetSoundTimer register -> SetSoundTimer register
-    | And (x, y) -> And (x, y)
-    | Or (x, y) -> Or (x, y)
-    | Xor (x, y) -> Xor (x, y)
-    | Sub (x, y) -> Sub (x, y)
-    | Subn (x, y) -> Subn (x, y)
-    | ShiftLeft (x, y) -> ShiftLeft (x, y)
-    | ShiftRight (x, y) -> ShiftRight (x, y)
-    | Draw (x, y, height) -> Draw (x, y, height)
+  let resolve_instruction instruction =
+    Chip8_isa.Instruction.map_address resolve_address instruction
   in
   List.filter_map
     (function
