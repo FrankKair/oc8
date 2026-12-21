@@ -11,6 +11,9 @@ assembler:
 compiler:
 	$(DUNE) build compiler/c8c.exe
 
+fmt:
+	$(DUNE) fmt
+
 test:
 	$(MAKE) -C emulator test
 	$(DUNE) runtest
@@ -28,4 +31,4 @@ clean:
 	$(MAKE) -C emulator clean
 	$(DUNE) clean
 
-.PHONY: all emulator assembler compiler run debug test clean
+.PHONY: all emulator assembler compiler fmt run debug test clean
