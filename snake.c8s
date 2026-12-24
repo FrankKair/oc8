@@ -1,0 +1,174 @@
+let body = array(128)
+let occupied = array(128)
+
+let head = 54
+let tail = 0
+let length = 0
+let food = 0
+let direction = 0
+let next_direction = 0
+let playing = 1
+
+let next_cell = 0
+let old_tail = 0
+
+function draw_cell(position)
+  draw_block((position & 15) << 2, (position & 112) >> 2)
+end
+
+function place_food()
+  food = random(127)
+  while occupied[food] != 0 do
+    food = random(127)
+  end
+
+  draw_cell(food)
+end
+
+function reset_game()
+  clear()
+  while length != 0 do
+    occupied[body[tail]] = 0
+    tail = (tail + 1) & 127
+    length = length - 1
+  end
+
+  head = 54
+  tail = 0
+  length = 3
+  direction = 0
+  next_direction = 0
+  playing = 1
+
+  body[0] = 52
+  body[1] = 53
+  body[2] = 54
+  occupied[52] = 1
+  occupied[53] = 1
+  occupied[54] = 1
+
+  draw_cell(52)
+  draw_cell(53)
+  draw_cell(54)
+  place_food()
+end
+
+function read_keys()
+  if key_down(5) then
+    if direction != 1 then
+      next_direction = 3
+    end
+  end
+
+  if key_down(7) then
+    if direction != 0 then
+      next_direction = 2
+    end
+  end
+
+  if key_down(8) then
+    if direction != 3 then
+      next_direction = 1
+    end
+  end
+
+  if key_down(9) then
+    if direction != 2 then
+      next_direction = 0
+    end
+  end
+end
+
+function move_snake()
+  if direction == 0 then
+    next_cell = head + 1
+    if (next_cell & 15) == 0 then
+      playing = 0
+    end
+  end
+
+  if direction == 1 then
+    next_cell = head + 16
+  end
+
+  if direction == 2 then
+    next_cell = head - 1
+    if (next_cell & 15) == 15 then
+      playing = 0
+    end
+  end
+
+  if direction == 3 then
+    next_cell = head - 16
+  end
+
+  if (next_cell & 128) != 0 then
+    playing = 0
+  end
+
+  if playing == 1 then
+    old_tail = body[tail]
+    if occupied[next_cell] != 0 then
+      if next_cell != old_tail then
+        playing = 0
+      end
+    end
+  end
+
+  if playing == 1 then
+    read_keys()
+    body[(tail + length) & 127] = next_cell
+
+    if next_cell == food then
+      length = length + 1
+    else
+      draw_cell(old_tail)
+      occupied[old_tail] = 0
+      tail = (tail + 1) & 127
+      draw_cell(next_cell)
+    end
+
+    head = next_cell
+    occupied[head] = 1
+    if head == food then
+      if length == 128 then
+        playing = 0
+      else
+        place_food()
+      end
+    end
+  end
+end
+
+function wait_for_start()
+  while key_down(13) do
+    wait_ticks(1)
+  end
+
+  loop
+    if key_down(13) then
+      break
+    end
+
+    wait_ticks(1)
+  end
+end
+
+reset_game()
+wait_for_start()
+loop
+  set_delay(8)
+  while playing == 1 do
+    read_keys()
+    while delay_active() do
+      read_keys()
+    end
+
+    set_delay(8)
+    direction = next_direction
+    move_snake()
+  end
+
+  wait_for_start()
+  reset_game()
+end
